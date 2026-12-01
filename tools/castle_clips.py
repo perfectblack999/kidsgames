@@ -15,12 +15,12 @@ PICS = re.findall(r"\['([a-z]+)'", re.search(r'const PICS=\[(.*?)\];', h).group(
 BUILD = re.findall(r"\['([a-z]+)'", re.search(r'const BUILD=\[(.*?)\];', h).group(1))
 UNIT = {'a':'ˈæː','e':'ˈɛː','i':'ˈɪː','o':'ˈɑː','u':'ˈʌː','b':'bˈʌ','c':'kˈʌ','k':'kˈʌ','ck':'kˈʌ','d':'dˈʌ','f':'fːː','g':'ɡˈʌ','h':'hˈʌ','j':P('juh'),
         'l':'lːː','m':'mːː','n':'nːː','p':'pˈʌ','q':'kwˈʌ','r':'ɹːː','s':'sːː','t':'tˈʌ','v':'vːː','w':'wˈʌ','x':'ks','y':'jˈʌ','z':'zːː','sh':'ʃːː','ch':P('chuh'),'th':'θːː'}
-NAMES = dict(zip('abcdefghijklmnopqrstuvwxyz', 'ay bee see dee ee eff gee aitch eye jay kay el em en oh pee cue are ess tee you vee double-you ex why zee'.split()))
 N = .9
 J = []
 for w in sorted(words):
     J += [(slug(w), P(w) + '.', N), (f'slow_{slug(w)}', P(w) + '.', .55)]
-for c, n in NAMES.items(): J.append((f'ltr_{c}', P(n.replace('-', ' ')) + '.', N))
+# letter names: phonemize the capital letter itself (spelled-out names like 'eff' get misread as E-F-F)
+for c in 'abcdefghijklmnopqrstuvwxyz': J.append((f'ltr_{c}', P(c.upper() + '.'), N))
 done = set()
 for u, t in SND.items():
     if t in done: continue
