@@ -40,7 +40,7 @@ h1,h2,h3{margin:0;line-height:1.05;text-wrap:balance}
 .build svg{display:block;width:100%;aspect-ratio:4/3;background:#dff3ff}
 .build.g svg{background:#ffe1d2}
 .build span{display:block;padding:12px 18px;font-size:24px;font-weight:600}
-.build:active,.kid:active,.lvl:active,.tile:active,.opt:active{transform:translateY(3px);box-shadow:0 2px 0 var(--edge)}
+.build:active,.kid:active,.lvl:active,.tile:active,.opt:active,.pt:active{transform:translateY(3px);box-shadow:0 2px 0 var(--edge)}
 
 /* play */
 .bar{display:flex;align-items:center;gap:12px;padding:10px max(3vw,12px);background:var(--teal);color:light-dark(#ffd23f,#0c2f3a)}
@@ -70,10 +70,25 @@ h1,h2,h3{margin:0;line-height:1.05;text-wrap:balance}
 .big{border:0;min-height:64px;border-radius:20px;background:var(--coral);color:#fff;font-size:24px;font-weight:600;box-shadow:0 6px 0 #c2410c}
 .big.alt{background:var(--card);color:var(--ink);box-shadow:0 6px 0 var(--edge)}
 
-/* picker */
-.pick{position:fixed;inset:0;background:rgba(6,32,42,.55);display:grid;place-items:center;padding:16px;z-index:5}
-.pick .box{width:min(760px,100%);background:var(--card);border-radius:28px;padding:clamp(16px,3vw,28px);box-shadow:0 10px 0 var(--edge)}
-.pick h2{font-size:clamp(28px,4vw,38px);color:var(--teal);margin-bottom:16px;text-align:center}
+.turtle{width:72px;height:72px;background:#0f7c7a;box-shadow:0 6px 0 #075452}
+.turtle svg{width:46px;height:32px}
+.reveal{display:flex;align-items:center;justify-content:center;gap:18px;margin-top:18px;min-height:clamp(88px,15vh,130px)}
+.chk{width:72px;height:72px;flex:none;border-radius:50%;background:#4cc26e;box-shadow:0 5px 0 #2a8a47;display:grid;place-items:center;animation:pop .45s cubic-bezier(.3,1.6,.5,1)}
+.chk svg{width:44px;height:44px}
+.rw{display:flex;gap:4px;font:700 clamp(54px,8vw,84px)/1 Andika,sans-serif}
+.rw span{padding:4px 6px;border-radius:14px}
+.rw span{background:var(--card);box-shadow:0 4px 0 var(--edge)}
+.rw .h{background:var(--coral);color:#fff;box-shadow:0 4px 0 #c2410c}
+.panel{overflow-y:auto}
+.tray h2{font-size:clamp(26px,3.6vw,36px);color:var(--teal);margin-bottom:14px;text-align:center}
+.tray .slow{display:block;margin:16px auto 0}
+.lbl{margin:0;font-size:18px;color:var(--soft)}
+.parts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.pt{border:0;padding:0;border-radius:16px;overflow:hidden;background:#dff3ff;box-shadow:0 4px 0 var(--edge)}
+.pt.g{background:#ffe1d2}
+.pt svg{display:block;width:100%;aspect-ratio:1}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.two .big{font-size:20px}
 .opts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
 .opt{border:0;padding:0;border-radius:20px;overflow:hidden;background:#dff3ff;box-shadow:0 6px 0 var(--edge)}
 .opt.g{background:#ffe1d2}
@@ -97,7 +112,7 @@ h1,h2,h3{margin:0;line-height:1.05;text-wrap:balance}
  .stage{height:38vh;min-height:220px}
  .opts{gap:10px}
 }
-@media(max-width:520px){.builds{grid-template-columns:minmax(0,1fr)}.dots i{width:11px;height:11px}.spk{width:72px;height:72px}}
+@media(max-width:520px){.bar .who{font-size:16px;line-height:1.2}.builds{grid-template-columns:minmax(0,1fr)}.dots i{width:11px;height:11px}.spk{width:72px;height:72px}}
 </style>
 </head>
 <body>
@@ -130,21 +145,24 @@ h1,h2,h3{margin:0;line-height:1.05;text-wrap:balance}
    <div id="round">
     <div class="ask">
      <button class="spk" id="hear" aria-label="Hear the sound again"><svg viewBox="0 0 24 24" fill="#fff"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 8.5a4.5 4.5 0 0 1 0 7M18.5 6a8 8 0 0 1 0 12" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/></svg></button>
-     <div><button class="slow" id="slow">Say it slow</button><p>Listen, then tap the letters.</p></div>
+     <button class="spk turtle" id="slow" aria-label="Hear it slowly"><svg viewBox="0 0 48 32"><path d="M8 24 Q10 6 24 6 Q38 6 40 24Z" fill="#fff"/><path d="M14 22 Q16 12 24 12 Q32 12 34 22" stroke="#0f4c5c" stroke-width="2" fill="none"/><path d="M24 6 V22 M17 9 L20 22 M31 9 L28 22" stroke="#0f4c5c" stroke-width="2"/><circle cx="43" cy="19" r="5" fill="#fff"/><circle cx="44.5" cy="18" r="1.2" fill="#0f4c5c"/><rect x="11" y="23" width="6" height="6" rx="3" fill="#fff"/><rect x="30" y="23" width="6" height="6" rx="3" fill="#fff"/><path d="M8 22 L3 24" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg></button>
+     <p>Listen, then tap the letters.</p>
     </div>
     <div class="tiles" id="tiles" style="margin-top:18px"></div>
+    <div class="reveal" id="reveal" hidden><span class="chk"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="#fff" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span><div class="rw" id="rw"></div></div>
     <div class="msg" id="msg"></div>
    </div>
+   <div class="tray" id="tray" hidden><h2 id="pickTitle"></h2><div class="opts" id="opts"></div><button class="slow" id="trayBack" hidden>Keep it the same</button></div>
    <div class="done" id="done" hidden>
     <h2 id="doneTitle">You built it!</h2>
+    <p class="lbl">Tap a piece to change it</p>
+    <div class="parts" id="parts"></div>
     <button class="big" id="again">Build another</button>
-    <button class="big alt" id="home2">Back to start</button>
+    <div class="two"><button class="big alt" id="shuffle">Shuffle</button><button class="big alt" id="home2">Back to start</button></div>
    </div>
   </div>
  </div>
 </section>
-
-<div class="pick" id="pick" hidden><div class="box"><h2 id="pickTitle"></h2><div class="opts" id="opts"></div></div></div>
 
 <script>
 {
@@ -192,7 +210,7 @@ const CARTITLE={body:'Pick a color',wheels:'Pick the wheels',windows:'Pick the w
 const CARFOCUS={body:'20 40 380 180',wheels:'60 120 300 110',windows:'140 60 190 70',lights:'290 90 120 90',decals:'30 100 360 90',spoiler:'10 30 150 110',exhaust:'-40 110 130 90',topper:'40 20 340 110'};
 const BODY='M40 172 L40 142 Q44 122 80 117 L142 112 Q166 72 210 70 L268 72 Q300 77 322 112 L360 119 Q382 124 382 148 L382 172 Z';
 function carSVG(s,vb='0 0 400 260',fresh){
- const P=k=>fresh===k?' class="pop"':'';
+ const P=k=>fresh===k||fresh==='*'?' class="pop"':'';
  const B=s.body!=null?CAR.body[s.body]:null;
  const wt=s.wheels!=null?CAR.wheels[s.wheels]:null,mw=wt==='monster',r=mw?42:34,wy=mw?170:178;
  let g=`<rect x="-60" y="-20" width="520" height="300" fill="url(#sky)"/><circle cx="352" cy="36" r="20" fill="#ffd23f"/><ellipse cx="90" cy="44" rx="34" ry="12" fill="#fff" opacity=".85"/><ellipse cx="250" cy="28" rx="26" ry="9" fill="#fff" opacity=".7"/><rect x="-60" y="206" width="520" height="80" fill="#4a4e57"/>`+[...Array(9)].map((_,i)=>`<rect x="${-50+i*60}" y="236" width="32" height="6" rx="3" fill="#ffd23f"/>`).join('')+`<g class="ride">`;
@@ -220,7 +238,7 @@ const GIRLTITLE={hair:'Pick her hair',top:'Pick her top',bottom:'Pick a skirt or
 const GIRLFOCUS={hair:'40 0 220 240',top:'70 120 160 140',bottom:'60 210 180 140',shoes:'95 280 110 80',head:'60 0 180 140',jewel:'90 80 120 110',bag:'55 140 190 150',extra:'50 20 200 330'};
 const SK='#7a4a2c',SK2='#603920',HR='#1d1310';
 function girlSVG(s,vb='0 0 300 380',fresh){
- const P=k=>fresh===k?' class="pop"':'';
+ const P=k=>fresh===k||fresh==='*'?' class="pop"':'';
  const k=p=>s[p]!=null?GIRL[p][s[p]]:null;
  const hair=k('hair'),top=k('top'),bot=k('bottom'),sh=k('shoes'),hd=k('head'),jw=k('jewel'),bg=k('bag'),ex=k('extra');
  let g=`<rect x="-60" y="-20" width="420" height="420" fill="#ffe1d2"/><g fill="#ffc9b5">${[[30,40],[260,60],[50,200],[250,230],[20,300],[275,150],[150,20]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="9"/>`).join('')}</g><rect x="-60" y="338" width="420" height="60" fill="#e7b48c"/><ellipse cx="150" cy="350" rx="112" ry="16" fill="#ff9fb2"/><g class="ride">`;
@@ -272,12 +290,12 @@ let mode='car',sel={},step=0,queue=[],cur=null,misses=0,lock=false;
 const M=()=>MODES[mode];
 function drawStage(fresh){const st=$('#stage');st.className='stage '+mode;st.innerHTML=M().draw(sel,undefined,fresh)}
 function drawDots(){$('#dots').innerHTML=M().parts.map((_,i)=>`<i class="${i<step?'f':''}"></i>`).join('')}
-function start(m){mode=m;sel={};step=0;queue=[];$('#home').hidden=true;$('#game').hidden=false;$('#done').hidden=true;$('#round').hidden=false;$('#who').textContent=`${kid}  ·  ${LVNAME[save[kid].lv][0]}`;drawStage();drawDots();newRound()}
+function start(m){mode=m;sel={};step=0;queue=[];$('#home').hidden=true;$('#game').hidden=false;$('#done').hidden=true;$('#tray').hidden=true;editing=null;$('#round').hidden=false;$('#who').textContent=`${kid}  ·  ${LVNAME[save[kid].lv][0]}`;drawStage();drawDots();newRound()}
 function newRound(){
  const lv=save[kid].lv;if(!queue.length)queue=shuffle(LV[lv].slice());const it=queue.pop();
  if(lv===1){const sim=L2.filter(x=>x!==it&&(x[0][0]===it[0][0]||x[0][1]===it[0][1])),rest=L2.filter(x=>x!==it&&!sim.includes(x));cur={ans:it[0],word:it[1],snd:it[2],opts:shuffle([it[0],...[...shuffle(sim),...shuffle(rest)].slice(0,3).map(x=>x[0])])}}
  else cur={ans:it[0],word:it[0],opts:shuffle(it.slice())};
- misses=0;lock=false;$('#msg').textContent='';
+ misses=0;lock=false;$('#msg').textContent='';$('#reveal').hidden=true;$('#tiles').hidden=false;
  $('#tiles').innerHTML=cur.opts.map(v=>`<button class="tile" data-v="${v}">${v}</button>`).join('');
  setTimeout(()=>ask(false),350);
 }
@@ -285,22 +303,33 @@ function ask(slow){if(!cur)return;if(save[kid].lv===1)say(slow?[cur.snd,500,cur.
 $('#hear').addEventListener('click',()=>ask(false));
 $('#slow').addEventListener('click',()=>ask(true));
 $('#tiles').addEventListener('click',e=>{const b=e.target.closest('.tile');if(!b||lock||b.disabled)return;
- if(b.dataset.v===cur.ans){lock=true;b.classList.add('yes');chime();save[kid].stars++;store();const pr=one(PRAISE);$('#msg').textContent=pr;say(save[kid].lv===1?[pr,200,cur.snd,250,cur.word]:[pr,200,cur.word]);setTimeout(openPick,1500)}
+ if(b.dataset.v===cur.ans){lock=true;b.classList.add('yes');chime();save[kid].stars++;store();const pr=one(PRAISE);$('#msg').textContent=pr;say(save[kid].lv===1?[pr,200,cur.snd,250,cur.word]:[pr,200,cur.word]);
+  setTimeout(()=>{if(!cur)return;const hl=save[kid].lv===0?0:2;$('#rw').innerHTML=[...cur.word].map((c,i)=>`<span class="${i<hl?'h':''}">${c}</span>`).join('');$('#tiles').hidden=true;$('#reveal').hidden=false;$('#reveal .chk').style.animation='none';void $('#reveal .chk').offsetWidth;$('#reveal .chk').style.animation=''},450);
+  setTimeout(()=>{if(cur)openPick(M().parts[step],false)},2300)}
  else{b.classList.add('no');b.disabled=true;bloop();misses++;$('#msg').textContent='Try again';if(misses>=2){const h=[...document.querySelectorAll('.tile')].find(t=>t.dataset.v===cur.ans);if(h)h.classList.add('hint')}say(save[kid].lv===1?['Try again.',250,cur.snd,300,'like',cur.word]:['Try again.',250,cur.word])}
 });
-function openPick(){const part=M().parts[step];$('#pickTitle').textContent=M().title[part];
+let editing=null;
+function openPick(part,edit){editing=edit?part:null;$('#pickTitle').textContent=M().title[part];
  $('#opts').innerHTML=M().opts[part].map((_,i)=>`<button class="opt${mode==='girl'?' g':''}" data-i="${i}" aria-label="Choice ${i+1}">${M().draw({...sel,[part]:i},M().focus[part])}</button>`).join('');
- $('#pick').hidden=false;say([M().title[part]+'!']);const f=$('#opts .opt');if(f)f.focus()}
-$('#opts').addEventListener('click',e=>{const b=e.target.closest('.opt');if(!b)return;const part=M().parts[step];sel[part]=+b.dataset.i;step++;$('#pick').hidden=true;tone(520,.12,'triangle',.12);tone(780,.15,'triangle',.1,.08);drawStage(part);drawDots();if(step>=M().parts.length)setTimeout(finish,500);else setTimeout(newRound,800)});
+ $('#round').hidden=true;$('#done').hidden=true;$('#tray').hidden=false;$('#trayBack').hidden=!edit;say([M().title[part]+'!']);const f=$('#opts .opt');if(f)f.focus()}
+const pickTone=()=>{tone(520,.12,'triangle',.12);tone(780,.15,'triangle',.1,.08)};
+$('#opts').addEventListener('click',e=>{const b=e.target.closest('.opt');if(!b)return;
+ if(editing){sel[editing]=+b.dataset.i;pickTone();drawStage(editing);showDone();return}
+ const part=M().parts[step];sel[part]=+b.dataset.i;step++;$('#tray').hidden=true;$('#round').hidden=false;pickTone();drawStage(part);drawDots();if(step>=M().parts.length)setTimeout(finish,500);else setTimeout(newRound,800)});
+$('#trayBack').addEventListener('click',showDone);
+function showDone(){editing=null;$('#tray').hidden=true;$('#round').hidden=true;$('#done').hidden=false;
+ $('#parts').innerHTML=M().parts.map(p=>`<button class="pt${mode==='girl'?' g':''}" data-p="${p}" aria-label="${M().title[p]}">${M().draw(sel,M().focus[p])}</button>`).join('')}
+$('#parts').addEventListener('click',e=>{const b=e.target.closest('.pt');if(b)openPick(b.dataset.p,true)});
+$('#shuffle').addEventListener('click',()=>{for(const p of M().parts)sel[p]=Math.random()*M().opts[p].length|0;tone(400,.1,'triangle',.1);tone(600,.1,'triangle',.1,.08);tone(800,.15,'triangle',.1,.16);drawStage('*');showDone();say(['Shuffle!'])});
 function finish(){cur=null;const st=$('#stage');st.classList.add('done');mode==='car'?vroom():tada();
  for(let i=0;i<40;i++){const c=document.createElement('div');c.className='cf';c.style.left=Math.random()*100+'%';c.style.background=one(['#ff6b4a','#ffd23f','#4cc26e','#2a7de1','#e85d9c']);c.style.animationDelay=Math.random()*.8+'s';st.appendChild(c)}
  setTimeout(()=>st.querySelectorAll('.cf').forEach(c=>c.remove()),3800);
- $('#round').hidden=true;$('#done').hidden=false;$('#doneTitle').textContent=mode==='car'?'Your car is ready!':'Her outfit is ready!';
+ showDone();$('#doneTitle').textContent=mode==='car'?'Your car is ready!':'Her outfit is ready!';
  say(['You built it!',300,`Great blending, ${kid}!`]);$('#again').focus()}
 $('#goCar').addEventListener('click',()=>start('car'));
 $('#goGirl').addEventListener('click',()=>start('girl'));
 $('#again').addEventListener('click',()=>start(mode));
-const goHome=()=>{if(hasTTS)speechSynthesis.cancel();tok++;cur=null;$('#pick').hidden=true;$('#game').hidden=true;$('#home').hidden=false;renderHome()};
+const goHome=()=>{if(hasTTS)speechSynthesis.cancel();tok++;cur=null;editing=null;$('#tray').hidden=true;$('#game').hidden=true;$('#home').hidden=false;renderHome()};
 $('#back').addEventListener('click',goHome);$('#home2').addEventListener('click',goHome);
 renderHome();
 }
