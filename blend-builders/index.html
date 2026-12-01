@@ -190,7 +190,17 @@ if(!save[kid])kid='Amarachi';
 const hasTTS='speechSynthesis' in window;let voice=null,tok=0;
 function pickVoice(){const vs=speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang));const pref=['Samantha','Google US English','Aria','Jenny','Ava','Allison','Karen','Salli','Joanna'];voice=vs.find(v=>/natural|enhanced|premium|neural/i.test(v.name)&&/en-US/i.test(v.lang))||pref.map(p=>vs.find(v=>v.name.includes(p))).find(Boolean)||vs.find(v=>/en-US/i.test(v.lang))||vs[0]||null}
 if(hasTTS){pickVoice();speechSynthesis.onvoiceschanged=pickVoice}
-function say(parts,rate=.85){if(!hasTTS)return;speechSynthesis.cancel();const t=++tok;let i=0;const next=()=>{if(t!==tok||i>=parts.length)return;const p=parts[i++];if(typeof p==='number'){setTimeout(next,p);return}const u=new SpeechSynthesisUtterance(p);if(voice)u.voice=voice;u.lang=voice?voice.lang:'en-US';u.rate=rate;u.pitch=1.08;u.onend=()=>setTimeout(next,140);u.onerror=()=>setTimeout(next,140);speechSynthesis.speak(u)};setTimeout(next,80)}
+const CLIPS={"Which letters make":"which_letters_make","like in":"like_in","Which one says":"which_one_says","Try again.":"try_again","like":"like","You built it!":"you_built_it","Shuffle!":"shuffle","Yes!":"yes","You got it!":"you_got_it","Great blending!":"great_blending","Super!":"super","Nice listening!":"nice_listening","Pick a color!":"pick_a_color","Pick the wheels!":"pick_the_wheels","Pick the windows!":"pick_the_windows","Pick the lights!":"pick_the_lights","Pick a design!":"pick_a_design","Pick the back!":"pick_the_back","Pick the boost!":"pick_the_boost","Pick the top!":"pick_the_top","Pick her hair!":"pick_her_hair","Pick her top!":"pick_her_top","Pick a skirt or pants!":"pick_a_skirt_or_pants","Pick her shoes!":"pick_her_shoes","Pick something for her hair!":"pick_something_for_her_hair","Pick her jewelry!":"pick_her_jewelry","Pick something to hold!":"pick_something_to_hold","Pick a finishing touch!":"pick_a_finishing_touch","cat":"cat","dog":"dog","sun":"sun","pig":"pig","bed":"bed","hat":"hat","cup":"cup","fox":"fox","bus":"bus","map":"map","net":"net","jam":"jam","hen":"hen","bug":"bug","ship":"ship","chip":"chip","thumb":"thumb","whale":"whale","blue":"blue","clap":"clap","flag":"flag","green":"green","tree":"tree","star":"star","snake":"snake","swim":"swim","drum":"drum","crab":"crab","plum":"plum","spoon":"spoon","frog":"frog","stop":"stop","plant":"plant","snack":"snack","grin":"grin","truck":"truck","sled":"sled","shh":"shh","chuh":"chuh","thuh":"thuh","wuh":"wuh","bluh":"bluh","cluh":"cluh","fluh":"fluh","gruh":"gruh","truh":"truh","stuh":"stuh","snuh":"snuh","swuh":"swuh","druh":"druh","cruh":"cruh","pluh":"pluh","spuh":"spuh","Amarachi":"amarachi","Great blending, Amarachi!":"great_blending_amarachi","Ikenna":"ikenna","Great blending, Ikenna!":"great_blending_ikenna"};
+const ac2={};let curA=null;
+const clip=t=>{const f=CLIPS[t];if(!f)return null;return ac2[f]||(ac2[f]=Object.assign(new Audio('audio/'+f+'.mp3'),{preload:'auto'}))};
+function tts(p,rate,cb){let d=false;const fin=()=>{if(!d){d=true;cb()}};if(!hasTTS){fin();return}try{const u=new SpeechSynthesisUtterance(p);if(voice)u.voice=voice;u.lang=voice?voice.lang:'en-US';u.rate=rate;u.pitch=1.08;u.onend=fin;u.onerror=fin;speechSynthesis.speak(u)}catch(e){fin();return}setTimeout(fin,800+p.length*110)}
+function say(parts,rate=.85){const t=++tok;if(hasTTS)speechSynthesis.cancel();if(curA){try{curA.pause()}catch(e){}curA=null}let i=0;
+ const next=()=>{if(t!==tok||i>=parts.length)return;const p=parts[i++];if(typeof p==='number'){setTimeout(next,p);return}
+  const a=clip(p);if(!a){tts(p,rate,()=>setTimeout(next,140));return}
+  let d=false;const fin=()=>{if(d)return;d=true;a.onended=a.onerror=null;setTimeout(next,90)},fb=()=>{if(d)return;d=true;a.onended=a.onerror=null;tts(p,rate,()=>setTimeout(next,90))};
+  curA=a;try{a.pause();a.currentTime=0}catch(e){}a.playbackRate=rate<.8?.75:1;a.preservesPitch=true;a.onended=fin;a.onerror=fb;
+  try{const pr=a.play();if(pr&&pr.catch)pr.catch(fb)}catch(e){fb()}};
+ setTimeout(next,60)}
 
 /* sounds */
 let ac;
@@ -290,7 +300,7 @@ let mode='car',sel={},step=0,queue=[],cur=null,misses=0,lock=false;
 const M=()=>MODES[mode];
 function drawStage(fresh){const st=$('#stage');st.className='stage '+mode;st.innerHTML=M().draw(sel,undefined,fresh)}
 function drawDots(){$('#dots').innerHTML=M().parts.map((_,i)=>`<i class="${i<step?'f':''}"></i>`).join('')}
-function start(m){mode=m;sel={};step=0;queue=[];$('#home').hidden=true;$('#game').hidden=false;$('#done').hidden=true;$('#tray').hidden=true;editing=null;$('#round').hidden=false;$('#who').textContent=`${kid}  ·  ${LVNAME[save[kid].lv][0]}`;drawStage();drawDots();newRound()}
+function start(m){['Which letters make','like in','Which one says','Try again.','Yes!','You got it!','Great blending!','Super!','Nice listening!'].forEach(clip);mode=m;sel={};step=0;queue=[];$('#home').hidden=true;$('#game').hidden=false;$('#done').hidden=true;$('#tray').hidden=true;editing=null;$('#round').hidden=false;$('#who').textContent=`${kid}  ·  ${LVNAME[save[kid].lv][0]}`;drawStage();drawDots();newRound()}
 function newRound(){
  const lv=save[kid].lv;if(!queue.length)queue=shuffle(LV[lv].slice());const it=queue.pop();
  if(lv===1){const sim=L2.filter(x=>x!==it&&(x[0][0]===it[0][0]||x[0][1]===it[0][1])),rest=L2.filter(x=>x!==it&&!sim.includes(x));cur={ans:it[0],word:it[1],snd:it[2],opts:shuffle([it[0],...[...shuffle(sim),...shuffle(rest)].slice(0,3).map(x=>x[0])])}}
