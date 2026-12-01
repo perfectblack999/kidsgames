@@ -330,9 +330,17 @@ function pickVoice(){const vs=speechSynthesis.getVoices();const pref=['Samantha'
 const hasTTS='speechSynthesis' in window;
 if(hasTTS){pickVoice();speechSynthesis.onvoiceschanged=pickVoice}
 let talkId=0;
-function say(text,o={}){return new Promise(res=>{if(!hasTTS){res();return}const u=new SpeechSynthesisUtterance(text);if(voice)u.voice=voice;u.lang='en-US';u.rate=o.rate||.85;u.pitch=o.pitch||1.12;let done=false;const fin=()=>{if(!done){done=true;res()}};u.onend=fin;u.onerror=fin;setTimeout(fin,5000+text.length*160);speechSynthesis.speak(u)})}
+/* recorded clips (Web Audio, loaded first, safety timer); device voice only as fallback */
+const vbuf={};let vsrc=null;
+const slug=t=>t.toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_+|_+$/g,'');
+function ckey(t,rate){if(/^[A-Z]\.$/.test(t))return'ltr_'+t[0].toLowerCase();if(Object.values(SND).includes(t))return'snd_'+slug(t);const k=slug(t);return rate<=.5&&/^[a-z]+$/i.test(t)?'slow_'+k:k}
+const load=k=>vbuf[k]||(vbuf[k]=(async()=>{try{const r=await fetch('audio/'+k+'.mp3');if(!r.ok)return null;const ab=await r.arrayBuffer();const a=actx();if(!a)return null;return await new Promise((res,rej)=>a.decodeAudioData(ab,res,rej))}catch(e){return null}})());
+const stopClip=()=>{try{vsrc&&vsrc.stop()}catch(e){}vsrc=null};
+function playBuf(b){return new Promise(res=>{let d=false;const fin=()=>{if(!d){d=true;res()}};try{const a=actx(),s=a.createBufferSource();s.buffer=b;s.connect(a.destination);s.onended=fin;stopClip();vsrc=s;s.start();setTimeout(fin,b.duration*1000+400)}catch(e){fin()}})}
+function ttsSay(text,o){return new Promise(res=>{if(!hasTTS){res();return}const u=new SpeechSynthesisUtterance(text);if(voice)u.voice=voice;u.lang='en-US';u.rate=o.rate||.85;u.pitch=o.pitch||1.12;let done=false;const fin=()=>{if(!done){done=true;res()}};u.onend=fin;u.onerror=fin;setTimeout(fin,5000+text.length*160);speechSynthesis.speak(u)})}
+async function say(text,o={}){const id=talkId;const b=await load(ckey(text,o.rate||.85));if(id!==talkId)return;if(b)return playBuf(b);return ttsSay(text,o)}
 async function seq(items,gap=300){const id=++talkId;for(const it of items){if(id!==talkId)return false;if(typeof it==='number'){await wait(it);continue}if(typeof it==='string')await say(it);else await say(it.t,it);await wait(gap)}return id===talkId}
-function hush(){talkId++;try{speechSynthesis.cancel()}catch(e){}}
+function hush(){talkId++;stopClip();try{speechSynthesis.cancel()}catch(e){}}
 let ac;
 function actx(){if(!ac){try{ac=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(ac&&ac.state==='suspended')ac.resume();return ac}
 function chime(i=0,kind='ok'){const a=actx();if(!a)return;const notes=kind==='ok'?[523,659,784,1047,880]:[196];const o=a.createOscillator(),g=a.createGain(),t=a.currentTime;o.type=kind==='ok'?'triangle':'sine';o.frequency.value=notes[i%notes.length];g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.22,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+.45);o.connect(g).connect(a.destination);o.start(t);o.stop(t+.5)}
