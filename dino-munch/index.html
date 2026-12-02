@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dino Munch</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: sunny dino park for a 4 and 5 year old, big and calm
+   IDEA: read a long word one part at a time; each part is a stepping stone toward the snack
+   PICTURE: the kid's dinosaur hopping stone to stone, food waiting at the end
+   COLOUR and TYPE: leafy green ground, warm cream cards, coral accent; Fredoka for words, Andika (single-story a) for reading
+   LAYOUT: path stage on top, word parts and buttons below */
+:root{--bg:#bff0c9;--ink:#1d2b33;--card:#fffaf0;--edge:#6fbf7f;--teal:#0f5c4c;--coral:#ff6b4a;--soft:#4f6b5f;--green:#4cc26e}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Fredoka,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:4px solid var(--coral);outline-offset:3px}
+[hidden]{display:none!important}
+h1,h2{margin:0;line-height:1.05}
+
+/* home */
+.home{max-width:1100px;margin:0 auto;padding:clamp(20px,4vw,44px) max(4vw,16px) 40px}
+.allg{display:inline-flex;align-items:center;min-height:44px;margin-bottom:6px;font-size:18px;font-weight:600;color:var(--teal);text-decoration:none}
+.home h1{font-size:clamp(38px,6vw,56px);font-weight:700;color:var(--teal)}
+.home .sub{margin:6px 0 24px;font-size:19px;color:var(--soft)}
+.row{margin-bottom:24px}
+.row h2{font-size:20px;font-weight:600;margin-bottom:10px}
+.kids,.lvls,.cols{display:flex;flex-wrap:wrap;gap:12px}
+.kid,.lvl{display:flex;align-items:center;gap:12px;padding:12px 20px 12px 12px;min-height:64px;border:0;border-radius:20px;background:var(--card);box-shadow:0 5px 0 var(--edge);font-size:22px;font-weight:600}
+.kid .av{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:22px}
+.kid small{display:block;font-size:14px;font-weight:500;color:var(--soft)}
+.lvl{padding:12px 20px}.lvl b{font-family:Andika,sans-serif;font-size:28px;color:var(--teal);letter-spacing:1px}
+.on{outline:5px solid var(--teal);outline-offset:3px}
+.dinos{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.dpick{border:0;padding:6px 6px 10px;border-radius:22px;background:var(--card);box-shadow:0 6px 0 var(--edge);display:flex;flex-direction:column;align-items:center;font-size:18px;font-weight:600}
+.dpick svg{width:100%;aspect-ratio:6/5}
+.col{width:64px;height:64px;border-radius:50%;border:5px solid #fff;box-shadow:0 5px 0 var(--edge)}
+.go{border:0;min-height:76px;padding:0 48px;border-radius:24px;background:var(--coral);color:#fff;font-size:30px;font-weight:700;box-shadow:0 7px 0 #c2410c}
+.kid:active,.lvl:active,.dpick:active,.col:active,.go:active,.big:active,.ok:active,.mic:active,.part:active{transform:translateY(3px)}
+
+/* play */
+.bar{display:flex;align-items:center;gap:12px;padding:10px max(3vw,12px);background:var(--teal);color:#fff}
+.bar .homebtn{border:0;background:transparent;font-size:18px;font-weight:600;min-height:44px;padding:0 10px;color:inherit}
+.bar .who{font-size:20px;font-weight:600;margin-right:auto}
+.dots{display:flex;gap:8px}
+.dots i{width:18px;height:18px;border-radius:50%;background:rgba(255,255,255,.3)}
+.dots i.f{background:#ffd23f}
+.play{display:flex;flex-direction:column;gap:clamp(10px,2vh,20px);padding:clamp(10px,2vw,22px);min-height:calc(100dvh - 64px)}
+.stage{position:relative;border-radius:28px;overflow:hidden;box-shadow:0 8px 0 var(--edge);background:#a9ddff;flex:none;width:100%;aspect-ratio:5/2;max-height:50vh}
+.stage>svg{position:absolute;inset:0;width:100%;height:100%}
+.panel{display:flex;flex-direction:column;align-items:center;gap:16px}
+.hint{margin:0 0 18px;font-size:20px;color:var(--soft);text-align:center;min-height:30px}
+.parts{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:10px}
+.part{border:0;border-radius:22px;padding:6px 22px 10px;background:var(--card);box-shadow:0 6px 0 var(--edge);font:700 clamp(54px,9vw,96px)/1.1 Andika,sans-serif;color:#b9c7bf;position:relative}
+.part.now{color:var(--ink);outline:6px solid var(--coral);outline-offset:2px;animation:bob 1.6s ease-in-out infinite}
+.part.done{color:#fff;background:var(--green);box-shadow:0 6px 0 #2a8a47}
+.part .ear{position:absolute;top:-14px;right:-14px;width:40px;height:40px;border-radius:50%;background:var(--coral);display:grid;place-items:center;box-shadow:0 3px 0 #c2410c}
+.part .ear svg{width:24px;height:24px}
+.part:not(.now) .ear{display:none}
+.part.pulse{animation:pulse .7s ease-in-out 3}
+.dash{font:700 clamp(30px,5vw,50px)/1 Fredoka,sans-serif;color:var(--soft)}
+.whole{font:700 clamp(60px,10vw,110px)/1 Andika,sans-serif;color:var(--teal);animation:pop .5s cubic-bezier(.3,1.6,.5,1)}
+.acts{display:flex;gap:18px;align-items:center;justify-content:center;flex-wrap:wrap}
+.ok,.mic{border:0;min-height:84px;border-radius:999px;display:inline-flex;align-items:center;gap:12px;padding:0 34px 0 22px;font-size:28px;font-weight:700;color:#fff}
+.ok{background:var(--green);box-shadow:0 7px 0 #2a8a47}
+.mic{background:#2a7de1;box-shadow:0 7px 0 #164a8c}
+.mic.listen{background:var(--coral);box-shadow:0 7px 0 #c2410c;animation:pulse 1s infinite}
+.ok svg,.mic svg{width:46px;height:46px}
+.msg{min-height:34px;font-size:24px;font-weight:600;color:var(--teal);text-align:center}
+.done{display:flex;flex-direction:column;align-items:center;gap:14px}
+.done h2{font-size:clamp(34px,5vw,50px);color:var(--teal);text-align:center}
+.two{display:flex;gap:14px;flex-wrap:wrap;justify-content:center}
+.big{border:0;min-height:68px;padding:0 30px;border-radius:20px;background:var(--coral);color:#fff;font-size:24px;font-weight:600;box-shadow:0 6px 0 #c2410c}
+.big.alt{background:var(--card);color:var(--ink);box-shadow:0 6px 0 var(--edge)}
+
+/* motion */
+#dino{transition:transform 0.9s cubic-bezier(.45,0,.3,1)}
+#dino .hop{animation:hop .9s ease-out}
+#dino.walk .hop{animation:hop .6s ease-out 3}
+#dino.chomp .jaw{animation:chomp .25s ease-in-out 6;transform-box:fill-box;transform-origin:left center}
+#dino.dance .hop{animation:dance .8s ease-in-out 4;transform-box:fill-box;transform-origin:center bottom}
+.food{transform-box:fill-box;transform-origin:center}
+.food.gone{animation:eaten 1.4s forwards}
+.stone.lit ellipse{fill:#ffd23f}
+.cf{position:absolute;top:-20px;width:12px;height:18px;border-radius:3px;animation:fall 2.6s linear forwards}
+@keyframes hop{0%{transform:none}40%{transform:translateY(-60px)}75%{transform:translateY(4px)}100%{transform:none}}
+@keyframes dance{0%,100%{transform:none}25%{transform:translateY(-40px) rotate(-8deg)}50%{transform:none}75%{transform:translateY(-40px) rotate(8deg)}}
+@keyframes chomp{50%{transform:rotate(18deg)}}
+@keyframes eaten{0%{transform:none;opacity:1}60%{transform:scale(.5);opacity:.8}100%{transform:scale(0);opacity:0}}
+@keyframes bob{50%{transform:translateY(-6px)}}
+@keyframes pulse{50%{transform:scale(1.08)}}
+@keyframes pop{0%{transform:scale(.2);opacity:0}100%{transform:scale(1);opacity:1}}
+@keyframes fall{to{transform:translateY(110vh) rotate(540deg)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media(max-width:700px){.dinos{grid-template-columns:repeat(2,minmax(0,1fr))}.ok,.mic{font-size:22px;min-height:72px}.bar .who{font-size:16px}}
+</style>
+</head>
+<body>
+
+<section class="home" id="home">
+ <a class="allg" href="../">All games</a>
+ <h1>Dino Munch</h1>
+ <p class="sub">Read each part of the word to help your dinosaur get to its snack.</p>
+ <div class="row"><h2>Who is playing?</h2><div class="kids" id="kids"></div></div>
+ <div class="row"><h2>Pick your dinosaur</h2><div class="dinos" id="dinos"></div></div>
+ <div class="row"><h2>Pick a color</h2><div class="cols" id="cols"></div></div>
+ <div class="row"><h2>Pick a level</h2><div class="lvls" id="lvls"></div></div>
+ <button class="go" id="go">Play!</button>
+</section>
+
+<section id="game" hidden>
+ <div class="bar"><button class="homebtn" id="back">Home</button><div class="who" id="who"></div><div class="dots" id="dots"></div></div>
+ <div class="play">
+  <div class="stage" id="stage"></div>
+  <div class="panel">
+   <div id="round">
+    <p class="hint" id="hint">Read the part in the box. Say it out loud!</p>
+    <div class="parts" id="parts"></div>
+    <div class="acts" id="acts" style="margin-top:22px">
+     <button class="mic" id="mic" hidden><svg viewBox="0 0 24 24" fill="#fff"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4M9 21h6" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/></svg><span>Listen</span></button>
+     <button class="ok" id="ok"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="#fff" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span>I said it!</span></button>
+    </div>
+    <div class="msg" id="msg"></div>
+   </div>
+   <div class="done" id="done" hidden>
+    <h2 id="doneTitle">Your dino is full!</h2>
+    <div class="two"><button class="big" id="again">Play again</button><button class="big alt" id="home2">Back to start</button></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const one=a=>a[Math.random()*a.length|0];
+
+/* words: [word, parts, how each part sounds (phonemes for the voice clips)] */
+const W2=[
+["rabbit",["rab","bit"],["ɹˈæb","bˈɪt"]],
+["kitten",["kit","ten"],["kˈɪt","tˈɛn"]],
+["sunset",["sun","set"],["sˈʌn","sˈɛt"]],
+["cupcake",["cup","cake"],["kˈʌp","kˈeɪk"]],
+["hotdog",["hot","dog"],["hˈɑt","dˈɔɡ"]],
+["picnic",["pic","nic"],["pˈɪk","nˈɪk"]],
+["napkin",["nap","kin"],["nˈæp","kˈɪn"]],
+["basket",["bas","ket"],["bˈæs","kˈɛt"]],
+["magnet",["mag","net"],["mˈæɡ","nˈɛt"]],
+["pumpkin",["pump","kin"],["pˈʌmp","kˈɪn"]],
+["muffin",["muf","fin"],["mˈʌf","fˈɪn"]],
+["robot",["ro","bot"],["ɹˈoʊ","bˈɑt"]],
+["tiger",["ti","ger"],["tˈaɪ","ɡˈɜɹ"]],
+["lemon",["lem","on"],["lˈɛm","ˈɑn"]],
+["happy",["hap","py"],["hˈæp","pˈi"]],
+["sandbox",["sand","box"],["sˈænd","bˈɑks"]]
+];
+const W3=[
+["banana",["ba","na","na"],["bˈɑ","nˈɑ","nˈɑ"]],
+["dinosaur",["di","no","saur"],["dˈaɪ","nˈoʊ","sˈɔɹ"]],
+["butterfly",["but","ter","fly"],["bˈʌt","tˈɜɹ","flˈaɪ"]],
+["elephant",["el","e","phant"],["ˈɛl","ˈɛ","fˈænt"]],
+["kangaroo",["kan","ga","roo"],["kˈæn","ɡˈɑ","ɹˈu"]],
+["tomato",["to","ma","to"],["tˈoʊ","mˈeɪ","tˈoʊ"]],
+["lollipop",["lol","li","pop"],["lˈɑl","lˈi","pˈɑp"]],
+["crocodile",["croc","o","dile"],["kɹˈɑk","ˈoʊ","dˈaɪl"]],
+["octopus",["oc","to","pus"],["ˈɑk","tˈoʊ","pˈʊs"]],
+["animal",["an","i","mal"],["ˈæn","ˈɪ","mˈæl"]],
+["pajamas",["pa","ja","mas"],["pˈɑ","ʤˈɑ","mˈɑs"]],
+["umbrella",["um","brel","la"],["ˈʌm","bɹˈɛl","lˈɑ"]],
+["computer",["com","pu","ter"],["kˈɑm","pjˈu","tˈɜɹ"]],
+["hamburger",["ham","bur","ger"],["hˈæm","bˈɜɹ","ɡˈɜɹ"]]
+];
+const LV=[W2,W3];
+const LVNAME=[['Two parts','kit · ten'],['Three parts','ba · na · na']];
+const WORDS_PER_GAME=5;
+const PRAISE=['Yes!','Great job!','You read it!','Super!','Nice reading!'];
+
+/* save data */
+const KIDS=[{n:'Amarachi',c:'#e85d9c'},{n:'Ikenna',c:'#2a7de1'}];
+const COLORS=[['green','#4cc26e','#2a8a47'],['orange','#ff8a3d','#c75a12'],['blue','#3d9df0','#1f63a8'],['purple','#9b5de5','#5a2a91'],['pink','#ff5fa2','#b0307a'],['yellow','#ffd23f','#c79a00']];
+const DINOS=[['rex','T. rex'],['stego','Stegosaurus'],['trike','Triceratops'],['bronto','Brontosaurus']];
+const blank=()=>({lv:0,dino:'rex',col:'green',stars:0});
+let save={Amarachi:{...blank(),dino:'bronto',col:'pink'},Ikenna:blank()};
+try{const d=JSON.parse(localStorage.getItem('dino-munch')||'{}');for(const k in d)if(save[k])Object.assign(save[k],d[k])}catch(e){}
+const store=()=>{try{localStorage.setItem('dino-munch',JSON.stringify(save))}catch(e){}};
+let kid='Amarachi';try{kid=localStorage.getItem('dino-munch-kid')||kid}catch(e){}
+if(!save[kid])kid='Amarachi';
+const S=()=>save[kid];
+
+/* voice: recorded clips through Web Audio, device voice only as a fallback */
+const hasTTS='speechSynthesis' in window;
+let vac=null;const vbuf={};let vsrc=null,tok=0;
+const vctx=()=>{try{vac=vac||new(window.AudioContext||window.webkitAudioContext)();if(vac.state==='suspended')vac.resume()}catch(e){}return vac};
+document.addEventListener('pointerdown',vctx,true);
+const load=k=>vbuf[k]||(vbuf[k]=(async()=>{try{const r=await fetch('audio/'+k+'.mp3');if(!r.ok)return null;const ab=await r.arrayBuffer();const a=vctx();if(!a)return null;return await new Promise((res,rej)=>a.decodeAudioData(ab,res,rej))}catch(e){return null}})());
+const playBuf=b=>new Promise(res=>{let d=false;const fin=()=>{if(!d){d=true;res()}};try{const a=vctx(),s=a.createBufferSource();s.buffer=b;s.connect(a.destination);s.onended=fin;vsrc=s;s.start();setTimeout(fin,b.duration*1000+400)}catch(e){fin()}});
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+function tts(p){return new Promise(res=>{let d=false;const fin=()=>{if(!d){d=true;res()}};if(!hasTTS){fin();return}try{const u=new SpeechSynthesisUtterance(p);u.lang='en-US';u.rate=.85;u.onend=fin;u.onerror=fin;speechSynthesis.speak(u)}catch(e){fin()}setTimeout(fin,800+p.length*110)})}
+function hush(){tok++;try{vsrc&&vsrc.stop()}catch(e){}vsrc=null;if(hasTTS)try{speechSynthesis.cancel()}catch(e){}}
+async function say(items){hush();const t=tok;const bufs=items.map(it=>Array.isArray(it)?load(it[0]):null);
+ for(let i=0;i<items.length;i++){const it=items[i];if(t!==tok)return;if(typeof it==='number'){await wait(it);continue}
+  const b=await bufs[i];if(t!==tok)return;if(b)await playBuf(b);else await tts(it[1]);if(t!==tok)return;if(i<items.length-1)await wait(200)}}
+
+/* sounds */
+function tone(f,d,type='sine',v=.14,when=0,f2){try{const ac=vctx();if(!ac)return;const t=ac.currentTime+when,o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d+.05)}catch(e){}}
+const boing=()=>{tone(300,.25,'triangle',.12,0,700)};
+const bloop=()=>tone(320,.25,'triangle',.12,0,170);
+const munch=()=>{for(let i=0;i<5;i++)tone(140+Math.random()*60,.08,'square',.06,i*.16)};
+const tada=()=>[523,659,784,1047].forEach((f,i)=>tone(f,.4,'triangle',.12,i*.12));
+
+/* drawing */
+const svg=(vb,inner,par='xMidYMid meet')=>`<svg viewBox="${vb}" preserveAspectRatio="${par}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">${inner}</svg>`;
+const eye=(x,y)=>`<circle cx="${x}" cy="${y}" r="5.5" fill="#1d2b33"/><circle cx="${x+1.8}" cy="${y-1.8}" r="1.8" fill="#fff"/>`;
+/* each dino faces right in a 120x100 box, feet on y=94 */
+function dinoSVG(kind,c,d){
+ const belly='fill="#fff" fill-opacity=".38"';
+ const leg=(x)=>`<rect x="${x}" y="72" width="11" height="22" rx="5" fill="${d}"/>`;
+ if(kind==='rex')return`
+  <path d="M6 54 Q26 46 42 52 L44 70 Q22 70 6 54Z" fill="${c}" stroke="${d}" stroke-width="3" stroke-linejoin="round"/>
+  ${leg(42)}${leg(60)}
+  <ellipse cx="54" cy="60" rx="24" ry="20" fill="${c}" stroke="${d}" stroke-width="3"/>
+  <ellipse cx="58" cy="67" rx="13" ry="9" ${belly}/>
+  <path d="M60 50 Q62 36 74 34 L80 52Z" fill="${c}"/>
+  <path d="M66 18 Q70 10 86 10 L102 12 Q112 14 112 24 L112 30 L74 34 Q64 30 66 18Z" fill="${c}" stroke="${d}" stroke-width="3" stroke-linejoin="round"/>
+  <g class="jaw"><path d="M76 34 L110 32 Q110 42 98 44 L80 44 Q74 42 76 34Z" fill="${c}" stroke="${d}" stroke-width="3" stroke-linejoin="round"/></g>
+  <path d="M90 30 l3 4 l3 -4 l3 4 l3 -4" stroke="#fff" stroke-width="2" fill="none"/>
+  ${eye(86,20)}
+  <path d="M72 58 q8 0 9 6 M70 64 q7 2 7 7" stroke="${d}" stroke-width="4" fill="none" stroke-linecap="round"/>`;
+ if(kind==='stego')return`
+  <path d="M4 58 Q16 52 30 56 L30 66 Q16 66 4 58Z" fill="${c}" stroke="${d}" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M8 56 l-4 -10 l9 7Z M16 54 l-2 -11 l7 9Z" fill="#ffd23f" stroke="${d}" stroke-width="2" stroke-linejoin="round"/>
+  ${[[30,46],[42,36],[56,32],[70,36],[82,46]].map(([x,y])=>`<path d="M${x-9} ${y+14} L${x} ${y-4} L${x+9} ${y+14}Z" fill="${d}" stroke="${d}" stroke-width="2" stroke-linejoin="round"/>`).join('')}
+  ${leg(28)}${leg(42)}${leg(66)}${leg(80)}
+  <ellipse cx="56" cy="62" rx="34" ry="20" fill="${c}" stroke="${d}" stroke-width="3"/>
+  <ellipse cx="58" cy="70" rx="20" ry="8" ${belly}/>
+  <path d="M84 58 Q92 54 100 58 L98 70 Q90 72 84 66Z" fill="${c}"/>
+  <ellipse cx="102" cy="64" rx="14" ry="11" fill="${c}" stroke="${d}" stroke-width="3"/>
+  <g class="jaw"><path d="M100 70 Q108 74 114 68" stroke="${d}" stroke-width="3" fill="none" stroke-linecap="round"/></g>
+  ${eye(104,60)}`;
+ if(kind==='trike')return`
+  <path d="M4 58 Q16 52 30 56 L30 66 Q16 66 4 58Z" fill="${c}" stroke="${d}" stroke-width="3" stroke-linejoin="round"/>
+  ${leg(26)}${leg(40)}${leg(60)}${leg(72)}
+  <ellipse cx="50" cy="60" rx="30" ry="21" fill="${c}" stroke="${d}" stroke-width="3"/>
+  <ellipse cx="52" cy="69" rx="18" ry="8" ${belly}/>
+  <path d="M74 66 Q66 24 86 20 Q100 18 98 46Z" fill="${d}"/>
+  ${[0,1,2,3,4].map(i=>{const a=(200+i*35)*Math.PI/180;return`<circle cx="${(84+Math.cos(a)*20).toFixed(1)}" cy="${(42+Math.sin(a)*20).toFixed(1)}" r="4" fill="#ffd23f"/>`}).join('')}
+  <path d="M80 50 Q84 40 98 42 L112 52 Q116 62 106 66 L86 68 Q78 64 80 50Z" fill="${c}" stroke="${d}" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M92 44 L108 24 L98 46Z M84 46 L94 22 L90 46Z" fill="#fffaf0" stroke="${d}" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M108 54 L118 56 L110 60Z" fill="#fffaf0" stroke="${d}" stroke-width="2" stroke-linejoin="round"/>
+  <g class="jaw"><path d="M96 64 Q104 66 110 62" stroke="${d}" stroke-width="3" fill="none" stroke-linecap="round"/></g>
+  ${eye(96,52)}`;
+ return`
+  <path d="M2 70 Q18 54 30 62 L32 72 Q16 72 2 70Z" fill="${c}" stroke="${d}" stroke-width="3" stroke-linejoin="round"/>
+  ${leg(28)}${leg(40)}${leg(56)}${leg(68)}
+  <path d="M66 62 Q74 30 88 18 L98 24 Q84 38 80 66Z" fill="${c}" stroke="${d}" stroke-width="3" stroke-linejoin="round"/>
+  <ellipse cx="50" cy="64" rx="28" ry="18" fill="${c}" stroke="${d}" stroke-width="3"/>
+  <ellipse cx="52" cy="71" rx="16" ry="7" ${belly}/>
+  <ellipse cx="98" cy="18" rx="15" ry="10" fill="${c}" stroke="${d}" stroke-width="3"/>
+  <g class="jaw"><path d="M100 24 Q107 26 112 21" stroke="${d}" stroke-width="3" fill="none" stroke-linecap="round"/></g>
+  ${eye(100,14)}
+  ${[0,1,2,3].map(i=>`<circle cx="${40+i*10}" cy="${54+(i%2)*4}" r="3" fill="${d}" opacity=".5"/>`).join('')}`;
+}
+const colorOf=k=>COLORS.find(x=>x[0]===k)||COLORS[0];
+const dinoNow=()=>{const [,c,d]=colorOf(S().col);return dinoSVG(S().dino,c,d)};
+
+/* foods, centered on 0,0, about 70 wide */
+const FOODS={
+ apple:`<path d="M0 -24 Q-6 -36 2 -40" stroke="#6b3e1f" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M3 -32 Q16 -40 20 -28 Q8 -26 3 -32Z" fill="#4cc26e"/><path d="M0 -22 Q-32 -36 -32 -2 Q-30 30 -10 30 Q0 26 10 30 Q30 30 32 -2 Q32 -36 0 -22Z" fill="#e63946" stroke="#9d1b26" stroke-width="3"/><path d="M-18 -12 Q-22 0 -18 10" stroke="#fff" stroke-opacity=".5" stroke-width="5" fill="none" stroke-linecap="round"/>`,
+ melon:`<path d="M-36 -6 A36 36 0 0 0 36 -6Z" fill="#4cc26e" stroke="#2a8a47" stroke-width="3"/><path d="M-30 -6 A30 30 0 0 0 30 -6Z" fill="#ff5d73"/>${[[-16,2],[-6,10],[6,10],[16,2],[0,2]].map(([x,y])=>`<ellipse cx="${x}" cy="${y}" rx="2.5" ry="4" fill="#1d2b33"/>`).join('')}`,
+ carrot:`<path d="M-8 -26 L8 -26 L0 32Z" fill="#ff8a3d" stroke="#c75a12" stroke-width="3" stroke-linejoin="round"/><path d="M-5 -10 h6 M-3 4 h5 M-2 16 h3" stroke="#c75a12" stroke-width="2.5" stroke-linecap="round"/><path d="M0 -26 L-12 -42 M0 -26 L0 -46 M0 -26 L12 -42" stroke="#4cc26e" stroke-width="6" stroke-linecap="round"/>`,
+ berries:`<path d="M0 -36 L0 -24" stroke="#4a7c3a" stroke-width="4" stroke-linecap="round"/>${[[0,-18],[-12,-10],[12,-10],[-6,2],[6,2],[-18,2],[18,2],[0,14],[-10,24],[10,24],[0,34]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="9" fill="#7b3fbf" stroke="#4b2273" stroke-width="2"/>`).join('')}`,
+ leaves:`<path d="M0 34 L0 -10" stroke="#6b3e1f" stroke-width="6" stroke-linecap="round"/>${[[-20,-14,-30],[20,-14,30],[0,-30,0],[-18,8,-40],[18,8,40]].map(([x,y,r])=>`<ellipse cx="${x}" cy="${y}" rx="11" ry="20" transform="rotate(${r} ${x} ${y})" fill="#4cc26e" stroke="#2a8a47" stroke-width="3"/>`).join('')}`,
+ cupcake:`<path d="M-24 0 L24 0 L18 32 L-18 32Z" fill="#ffd23f" stroke="#c79a00" stroke-width="3" stroke-linejoin="round"/><path d="M-10 2 L-8 30 M0 2 V30 M10 2 L8 30" stroke="#c79a00" stroke-width="2"/><path d="M-28 2 Q-32 -16 -14 -18 Q-12 -34 4 -30 Q22 -34 22 -16 Q34 -12 28 2Z" fill="#ff8fc7" stroke="#e85d9c" stroke-width="3"/><circle cx="2" cy="-36" r="6" fill="#e63946"/>`
+};
+const FOODKEYS=Object.keys(FOODS);
+
+/* home */
+function renderHome(){
+ $('#kids').innerHTML=KIDS.map(x=>`<button class="kid${x.n===kid?' on':''}" data-k="${x.n}"><span class="av" style="background:${x.c}">${x.n[0]}</span><span>${x.n}<small>${save[x.n].stars} snacks</small></span></button>`).join('');
+ const [,c,d]=colorOf(S().col);
+ $('#dinos').innerHTML=DINOS.map(([k,n])=>`<button class="dpick${S().dino===k?' on':''}" data-d="${k}">${svg('0 0 120 100',dinoSVG(k,c,d))}<span>${n}</span></button>`).join('');
+ $('#cols').innerHTML=COLORS.map(([k,c])=>`<button class="col${S().col===k?' on':''}" data-c="${k}" style="background:${c}" aria-label="${k}"></button>`).join('');
+ $('#lvls').innerHTML=LVNAME.map(([n,ex],i)=>`<button class="lvl${S().lv===i?' on':''}" data-l="${i}"><b>${ex}</b>${n}</button>`).join('');
+}
+$('#kids').addEventListener('click',e=>{const b=e.target.closest('.kid');if(!b)return;kid=b.dataset.k;try{localStorage.setItem('dino-munch-kid',kid)}catch(_){}renderHome();say([['n_'+kid,kid]])});
+$('#dinos').addEventListener('click',e=>{const b=e.target.closest('.dpick');if(!b)return;S().dino=b.dataset.d;store();renderHome();boing();say([['d_'+b.dataset.d,DINOS.find(x=>x[0]===b.dataset.d)[1]]])});
+$('#cols').addEventListener('click',e=>{const b=e.target.closest('.col');if(!b)return;S().col=b.dataset.c;store();renderHome();say([['c_'+b.dataset.c,b.dataset.c]])});
+$('#lvls').addEventListener('click',e=>{const b=e.target.closest('.lvl');if(!b)return;S().lv=+b.dataset.l;store();renderHome()});
+
+/* speech recognition, used only where the browser has it; the check button always works */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let micOK=!!SR,rec=null,listening=false;
+const norm=s=>s.toLowerCase().replace(/[^a-z ]/g,'').replace(/ph/g,'f').replace(/ck/g,'k').replace(/c/g,'k').replace(/q/g,'k').replace(/x/g,'ks');
+const VOW=/[aeiouy]/;
+/* loose match: kids get credit for anything that starts with the right sound or contains the part or the whole word */
+function heard(alts,part,word){
+ const p=norm(part),w=norm(word);
+ for(const raw of alts){const t=norm(raw).trim();if(!t)continue;
+  if(t.replace(/ /g,'').includes(w)||t.includes(p))return true;
+  for(const tok of t.split(' ')){if(!tok)continue;
+   if(VOW.test(p[0])){if(VOW.test(tok[0]))return true}
+   else if(tok[0]===p[0])return true}}
+ return false}
+function listen(){
+ if(!micOK||listening||lock)return;
+ try{rec=new SR()}catch(e){micOK=false;$('#mic').hidden=true;return}
+ rec.lang='en-US';rec.interimResults=false;rec.maxAlternatives=5;
+ let got=false;listening=true;$('#mic').classList.add('listen');$('#mic span').textContent='Listening';hush();
+ const stop=()=>{listening=false;$('#mic').classList.remove('listen');$('#mic span').textContent='Listen'};
+ rec.onresult=e=>{got=true;const alts=[];for(const r of e.results)for(const a of r)alts.push(a.transcript);
+  const p=cur.parts[pi];if(heard(alts,p,cur.word))right();else miss()};
+ rec.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'||e.error==='audio-capture'){micOK=false;$('#mic').hidden=true}};
+ rec.onend=()=>{stop();if(!got&&micOK){$('#msg').textContent='I did not hear you. Try again!'}};
+ try{rec.start();setTimeout(()=>{try{rec&&rec.stop()}catch(_){}},5000)}catch(e){stop();micOK=false;$('#mic').hidden=true}
+}
+
+/* game */
+let queue=[],wi=0,cur=null,pi=0,lock=false,misses=0,food='apple';
+const X0=90,XFOOD=880;
+const stoneX=i=>{const n=cur.parts.length,a=250,b=720;return n===1?(a+b)/2:a+(b-a)*i/(n-1)};
+function drawStage(){
+ const st=$('#stage');
+ let g=`<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fd3ff"/><stop offset="1" stop-color="#e3f6ff"/></linearGradient></defs>
+  <rect x="-200" y="-100" width="1400" height="600" fill="url(#sky)"/>
+  <circle cx="900" cy="70" r="36" fill="#ffd23f"/>
+  <ellipse cx="200" cy="70" rx="60" ry="18" fill="#fff" opacity=".9"/><ellipse cx="520" cy="50" rx="44" ry="14" fill="#fff" opacity=".8"/>
+  <path d="M-200 250 Q100 190 350 240 Q600 180 820 235 Q1000 200 1200 240 V500 H-200Z" fill="#8fd48a"/>
+  <rect x="-200" y="300" width="1400" height="200" fill="#6cc070"/>
+  ${[[40,300],[960,300],[620,300]].map(([x,y])=>`<rect x="${x-6}" y="${y-70}" width="12" height="70" fill="#8b5a2b"/><circle cx="${x}" cy="${y-80}" r="34" fill="#3fa65a"/><circle cx="${x-22}" cy="${y-66}" r="22" fill="#3fa65a"/><circle cx="${x+22}" cy="${y-66}" r="22" fill="#3fa65a"/>`).join('')}`;
+ cur.parts.forEach((p,i)=>{const x=stoneX(i);g+=`<g class="stone${i<pi?' lit':''}" id="st${i}"><ellipse cx="${x}" cy="338" rx="74" ry="24" fill="#d8dee4" stroke="#8a929c" stroke-width="4"/><text x="${x}" y="352" text-anchor="middle" font-family="Andika,sans-serif" font-weight="700" font-size="40" fill="#1d2b33">${p}</text></g>`});
+ g+=`<g class="food" id="food" transform="translate(${XFOOD} 300) scale(1.25)"><ellipse cx="0" cy="40" rx="40" ry="8" fill="#000" opacity=".12"/>${FOODS[food]}</g>`;
+ g+=`<g id="dino" style="transform:translate(${dinoX()}px,0px)"><g class="hop"><g transform="translate(-80 168) scale(1.6)">${dinoNow()}</g></g></g>`;
+ st.innerHTML=svg('0 0 1000 400',g,'xMidYMax slice');
+}
+const dinoX=()=>pi===0?X0:stoneX(pi-1);
+function moveDino(x,cls){const d=$('#dino');if(!d)return;d.classList.remove('walk','chomp','dance');void d.getBoundingClientRect();
+ const h=d.querySelector('.hop');h.style.animation='none';void h.getBoundingClientRect();h.style.animation='';
+ if(cls)d.classList.add(cls);d.style.transform=`translate(${x}px,0px)`}
+function drawDots(){$('#dots').innerHTML=[...Array(WORDS_PER_GAME)].map((_,i)=>`<i class="${i<wi?'f':''}"></i>`).join('')}
+const EAR=`<span class="ear"><svg viewBox="0 0 24 24" fill="#fff"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 8.5a4.5 4.5 0 0 1 0 7" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/></svg></span>`;
+function drawParts(){
+ $('#parts').innerHTML=cur.parts.map((p,i)=>(i?'<span class="dash">-</span>':'')+`<button class="part${i<pi?' done':i===pi?' now':''}" data-i="${i}" aria-label="Hear ${p}">${p}${EAR}</button>`).join('');
+}
+function start(){
+ hush();queue=shuffle(LV[S().lv].slice()).slice(0,WORDS_PER_GAME);wi=0;
+ ['read','try','yum','full','great_'+kid,...PRAISE.map((_,i)=>'praise'+i)].forEach(load);
+ $('#home').hidden=true;$('#game').hidden=false;$('#done').hidden=true;$('#round').hidden=false;
+ $('#who').textContent=`${kid}  ·  ${LVNAME[S().lv][0]}`;
+ $('#mic').hidden=!micOK;
+ newWord(true)}
+function newWord(first){
+ cur={word:queue[wi][0],parts:queue[wi][1]};pi=0;misses=0;lock=false;food=FOODKEYS[(Math.random()*FOODKEYS.length)|0];
+ cur.parts.forEach((_,i)=>load(`s_${cur.word}_${i}`));load('b_'+cur.word);
+ $('#msg').textContent='';$('#hint').textContent='Read the part in the box. Say it out loud!';
+ $('#acts').hidden=false;drawStage();drawParts();drawDots();
+ if(first)setTimeout(()=>say([['read','Read each part of the word. Say it out loud!']]),400)}
+function hearPart(i){say([[`s_${cur.word}_${i}`,cur.parts[i]]])}
+$('#parts').addEventListener('click',e=>{const b=e.target.closest('.part');if(!b)return;const i=+b.dataset.i;if(i<=pi)hearPart(Math.min(i,cur.parts.length-1))});
+$('#ok').addEventListener('click',()=>{if(!lock)right()});
+$('#mic').addEventListener('click',listen);
+function right(){
+ lock=true;const i=pi;pi++;boing();
+ const pr=Math.random()<.5?one(PRAISE):null;
+ say(pr?[[`s_${cur.word}_${i}`,cur.parts[i]],['praise'+PRAISE.indexOf(pr),pr]]:[[`s_${cur.word}_${i}`,cur.parts[i]]]);
+ $('#msg').textContent=pr||'';
+ const st=$('#st'+i);if(st)st.classList.add('lit');
+ moveDino(stoneX(i));drawParts();misses=0;
+ if(pi>=cur.parts.length)setTimeout(blend,1300);else setTimeout(()=>{lock=false},700)}
+function miss(){
+ bloop();misses++;$('#msg').textContent='Try again!';
+ const b=document.querySelector('.part.now');if(b){b.classList.remove('pulse');void b.offsetWidth;b.classList.add('pulse')}
+ if(misses>=2)say([['try','Try again. Tap the part to hear it.'],300,[`s_${cur.word}_${pi}`,cur.parts[pi]]]);else say([['try','Try again. Tap the part to hear it.']])}
+async function blend(){
+ $('#acts').hidden=true;$('#msg').textContent='';$('#hint').textContent='Now say the whole word!';
+ const t=tok;
+ await say([['b_'+cur.word,`${cur.parts.join(', ')}. ${cur.word}!`]]);
+ if(!cur)return;
+ $('#parts').innerHTML=`<div class="whole">${cur.word}</div>`;
+ moveDino(XFOOD-150,'walk');
+ setTimeout(()=>{if(!cur)return;const d=$('#dino');d.classList.remove('walk');d.classList.add('chomp');munch();$('#food').classList.add('gone');S().stars++;store();say([['yum','Yum yum!']])},1100);
+ setTimeout(()=>{if(!cur)return;wi++;drawDots();if(wi>=WORDS_PER_GAME)finish();else newWord(false)},3600)}
+function finish(){
+ const st=$('#stage');moveDino(500,'dance');tada();
+ for(let i=0;i<40;i++){const c=document.createElement('div');c.className='cf';c.style.left=Math.random()*100+'%';c.style.background=one(['#ff6b4a','#ffd23f','#4cc26e','#2a7de1','#e85d9c']);c.style.animationDelay=Math.random()*.8+'s';st.appendChild(c)}
+ setTimeout(()=>st.querySelectorAll('.cf').forEach(c=>c.remove()),3800);
+ $('#round').hidden=true;$('#done').hidden=false;$('#doneTitle').textContent='Your dino is full! You win!';
+ say([['full','Your dino is full! You win!'],['great_'+kid,`Great reading, ${kid}!`]]);cur=null;$('#again').focus()}
+$('#go').addEventListener('click',start);
+$('#again').addEventListener('click',start);
+const goHome=()=>{hush();cur=null;try{rec&&rec.abort()}catch(_){}$('#game').hidden=true;$('#home').hidden=false;renderHome()};
+$('#back').addEventListener('click',goHome);$('#home2').addEventListener('click',goHome);
+renderHome();
+}
+</script>
+</body>
+</html>
