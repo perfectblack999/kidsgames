@@ -173,7 +173,7 @@ th:first-child,td:first-child{text-align:left}
 {
 const $=s=>document.querySelector(s);
 const KEY='truckLetters.v1';
-let st={name:'',voice:true,diff:'auto',level:0,len:5,stats:{},stickers:0,truck:'blaster',wordCase:'lower'};
+let st={name:'',voice:true,diff:'auto',level:0,len:5,stats:{},stickers:0,truck:'blaster',wordCase:'lower',fire:5};
 try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&typeof s==='object')st=Object.assign(st,s)}catch(e){}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}}
 const TOL=[24,18,13,9],TOLN=['Wide','Medium','Narrow','Extra narrow'];
@@ -341,7 +341,7 @@ lastMode=m;$('#prog .mini').innerHTML=sideTruck(truckOf(st.truck));game={mode:m,
 const keys=[...MISC];items.forEach(it=>{if(m==='words')keys.push('word_'+it.toUpperCase());[...it].forEach(c=>keys.push(m==='upper'?'cap_'+c:m==='lower'?'low_'+c.toUpperCase():m==='numbers'?'num_'+c:'ltr_'+c.toUpperCase()))});preload(keys);
 show('play');startItem()}
 function startItem(){const g=game;g.text=g.items[g.idx];g.ci=0;g.itemAcc=[];g.boxH=/[gjpqy]/.test(g.text)?170:140;loadChar();renderTop();prompt()}
-function loadChar(){const g=game;g.strokes=G[g.text[g.ci]].map(s=>resample(s));g.si=0;g.p=0;g.on=0;g.total=0;g.offSince=0;g.lock=false;drag=false;fit()}
+function loadChar(){const g=game;g.strokes=G[g.text[g.ci]].map(s=>resample(s));g.si=0;g.p=0;g.on=0;g.total=0;g.offSince=0;g.lock=false;g.slips=0;g.armed=true;g.onRun=0;g.lastSlip=0;g.burnAt=0;g.fx=null;drag=false;fit()}
 function renderTop(){const g=game,pct=Math.min(100,(g.idx+g.ci/g.text.length)/g.items.length*100);$('#prog .fill').style.width=pct+'%';const mini=$('#prog .mini');if(!mini.firstChild)mini.innerHTML=sideTruck(truckOf(st.truck));mini.style.left=pct+'%';
 $('#word').innerHTML=[...g.text].map((c,i)=>`<span class="${i<g.ci?'done':i===g.ci?'cur':''}">${c}</span>`).join('')}
 function prompt(){const g=game,t=g.text,c=t[g.ci];
@@ -359,6 +359,9 @@ const last=g.ci===g.text.length-1,pi=1+ri(6);say([last?C('praise'+pi,PRAISE[pi-1
 setTimeout(()=>{if(game!==g)return;if(!last){g.ci++;loadChar();renderTop();prompt()}else itemDone()},last?1900:1300)}
 function itemDone(){const g=game;if(g.itemAcc.length&&st.diff==='auto'){const avg=g.itemAcc.reduce((a,b)=>a+b,0)/g.itemAcc.length;if(avg>.9&&st.level<3)st.level++;else if(avg<.6&&st.level>0)st.level--}
 save();g.idx++;if(g.idx<g.items.length)startItem();else win()}
+/* Fire chase: each slip off the road moves the fire closer. If it reaches the truck, the letter starts over. */
+function slip(){const g=game,M=+st.fire;if(!M||g.lock)return false;const n=performance.now();if(!g.armed||n-g.lastSlip<700)return false;g.armed=false;g.lastSlip=n;g.slips++;crackle();if(g.slips>=M){caught();return true}nag('stay','Oops! Stay on the road.');return false}
+function caught(){const g=game;g.lock=true;drag=false;g.burnAt=performance.now();g.offSince=0;stopVoice();fwoosh();setTimeout(()=>{if(game!==g)return;g.si=0;g.p=0;g.slips=0;g.armed=true;g.onRun=0;g.burnAt=0;g.fx=null;g.lock=false;prompt()},2000)}
 function skipChar(){const g=game;if(!g||g.lock)return;if(g.ci<g.text.length-1){g.ci++;loadChar();renderTop();prompt()}else itemDone()}
 function win(){st.stickers++;save();const g=game;game=null;const nt=TRUCKS.find(t=>t.need===st.stickers);
 $('#prog .fill').style.width='100%';
@@ -373,6 +376,9 @@ say(nt?[C('badge','You won a hero badge!'),C('unlock','And you unlocked a new tr
 function tone(f,d,type,v,f2){try{const a=actx(),o=a.createOscillator(),g=a.createGain(),t=a.currentTime;o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f2||f*2,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+d)}catch(e){}}
 const vroom=()=>tone(70,.45,'sawtooth',.06,180);
 const ding=()=>{tone(660,.18,'sine',.12,700);setTimeout(()=>tone(990,.25,'sine',.12,1000),120)};
+function noise(d,v,f){try{const a=actx(),n=Math.floor(a.sampleRate*d),b=a.createBuffer(1,n,a.sampleRate),c=b.getChannelData(0);for(let i=0;i<n;i++)c[i]=(Math.random()*2-1)*(1-i/n);const s=a.createBufferSource(),fl=a.createBiquadFilter(),g=a.createGain();fl.type='bandpass';fl.frequency.value=f;g.gain.value=v;s.buffer=b;s.connect(fl);fl.connect(g);g.connect(a.destination);s.start()}catch(e){}}
+const crackle=()=>{noise(.35,.3,1800);tone(300,.25,'square',.04,150)};
+const fwoosh=()=>{noise(1,.5,600);tone(400,.8,'sawtooth',.06,80)};
 
 /* Canvas */
 const cv=$('#cv'),ctx=cv.getContext('2d');let W=0,H=0,S=1,OX=0,OY=0;
@@ -408,6 +414,17 @@ ctx.fillStyle='#fff6b0';rr(16,-8,2.5,4,1);ctx.fill();ctx.stroke();rr(16,4,2.5,4,
 ctx.fillStyle='#ff3b3b';ctx.fillRect(-16.5,-8,1.6,3.5);ctx.fillRect(-16.5,4.5,1.6,3.5);
 ctx.fillStyle='#c9ced8';[-8.5,8.5].forEach(ey=>{ctx.beginPath();ctx.arc(-5,ey,1.6,0,7);ctx.fill();ctx.stroke()});
 ctx.restore()}
+function flame(x,y,u,t){ctx.save();ctx.translate(x,y);ctx.scale(u,u);
+const gr=ctx.createRadialGradient(0,-10,2,0,-10,32);gr.addColorStop(0,'rgba(255,170,40,.55)');gr.addColorStop(1,'rgba(255,120,30,0)');ctx.fillStyle=gr;ctx.beginPath();ctx.arc(0,-10,32,0,7);ctx.fill();
+const tongue=(ox,w,h,sw,col,ln)=>{ctx.beginPath();ctx.moveTo(ox-w,0);ctx.bezierCurveTo(ox-w,-h*.45,ox+sw-w*.3,-h*.7,ox+sw,-h);ctx.bezierCurveTo(ox+sw+w*.3,-h*.7,ox+w,-h*.45,ox+w,0);ctx.arc(ox,0,w,0,Math.PI);ctx.closePath();ctx.fillStyle=col;ctx.fill();if(ln){ctx.lineWidth=1.4;ctx.strokeStyle='#1d2433';ctx.stroke()}};
+const s=i=>Math.sin(t/85+i*1.9)*4,h=i=>1+Math.sin(t/110+i*2.3)*.1;
+tongue(-9,6,20*h(1),s(1)-3,'#ef3b36',true);tongue(9,6,22*h(2),s(2)+3,'#ef3b36',true);tongue(0,12,34*h(0),s(0),'#ef3b36',true);tongue(0,8.5,25*h(3),s(3)*.7,'#ff8a1f');tongue(0,5,15*h(4),s(4)*.5,'#ffd23f');
+for(let i=0;i<5;i++){const ph=(t/650+i/5)%1;ctx.beginPath();ctx.arc(Math.sin(i*2.3+t/260)*10,-10-ph*36,2.2*(1-ph),0,7);ctx.fillStyle='#ffd23f';ctx.fill()}
+ctx.restore()}
+function drawFire(t,q,a,M){const g=game,left=Math.max(0,M-g.slips),dist=g.burnAt?0:12+left*(48/M);
+const tx=q[0]-Math.cos(a)*dist,ty=q[1]-Math.sin(a)*dist;if(g.fx==null){g.fx=tx;g.fy=ty}const k=g.burnAt?.25:.07;g.fx+=(tx-g.fx)*k;g.fy+=(ty-g.fy)*k;
+const x=Math.max(24,Math.min(W-24,X(g.fx))),y=Math.max(40,Math.min(H-10,Y(g.fy)+8*S));flame(x,y,S*(.75+g.slips/M*.45),t)}
+function tryAgain(){const fs=Math.max(36,Math.min(72,W/9));ctx.save();ctx.font=fs+"px 'Lilita One',Fredoka,sans-serif";ctx.textAlign='center';ctx.textBaseline='top';ctx.lineJoin='round';ctx.lineWidth=fs/6;ctx.strokeStyle='#1d2433';ctx.strokeText('Try again!',W/2,10);ctx.fillStyle='#ffd23f';ctx.fillText('Try again!',W/2,10);ctx.restore()}
 let parts=[];
 function burst(x,y){const CL=['#ffd23f','#ff7a1a','#22b14c','#3aa7ff','#ff4fa3','#fff'];for(let i=0;i<70;i++){const a=Math.random()*Math.PI*2,v=3+Math.random()*7;parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-4,c:CL[i%6],l:60+Math.random()*30,r:Math.random()*6})}}
 function confetti(){parts=parts.filter(p=>p.l-->0);for(const p of parts){p.x+=p.vx;p.y+=p.vy;p.vy+=.25;p.vx*=.99;ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.r+=.2);ctx.fillStyle=p.c;ctx.fillRect(-5,-3,10,6);ctx.restore()}}
@@ -425,9 +442,11 @@ if(cur){line(cur,rw+8,'#fff');line(cur,rw,'#3b3f4a');line(cur,3,'#ffd23f',[10,12
  if(cur.length>8)flag(cur[cur.length-1]);
  const q=cur[g.p],nx=cur[Math.min(g.p+3,cur.length-1)],pv=cur[Math.max(g.p-3,0)];
  let a=g.p>=cur.length-3&&cur.length>4?Math.atan2(q[1]-pv[1],q[0]-pv[0]):Math.atan2(nx[1]-q[1],nx[0]-q[0]);
- if(drag&&g.offSince)a+=Math.sin(t/40)*.2;
+ const a0=a;if(drag&&g.offSince)a+=Math.sin(t/40)*.2;
  if(!drag&&!g.lock){const k=(t%1200)/1200;ctx.beginPath();ctx.arc(X(q[0]),Y(q[1]),(15+k*13)*S,0,7);ctx.lineWidth=6;ctx.strokeStyle=`rgba(255,210,63,${(1-k).toFixed(2)})`;ctx.stroke()}
- truck(X(q[0]),Y(q[1]),a,S*.9,g.p)}
+ const M=+st.fire;if(M)drawFire(t,q,a0,M);
+ const jx=g.burnAt?Math.sin(t/25)*3:0;truck(X(q[0])+jx,Y(q[1]),a,S*.9,g.p);
+ if(g.burnAt){const b=Math.min(1,(t-g.burnAt)/600);flame(X(q[0]),Y(q[1])+8*S,S*(.5+b*.8),t);tryAgain()}}
 else{const lp=g.strokes[g.strokes.length-1],q=lp[lp.length-1];truck(X(q[0]),Y(q[1]),(t-(g.doneAt||0))/90,S,t/30)}
 confetti()}
 let looping=false;
@@ -437,8 +456,8 @@ function startLoop(){if(!looping){looping=true;requestAnimationFrame(loop)}}
 /* Touch tracing */
 function nearest(q){const g=game,cur=g.strokes[g.si];let bi=-1,bd=1e9;for(let i=g.p;i<Math.min(cur.length,g.p+13);i++){const d=Math.hypot(cur[i][0]-q[0],cur[i][1]-q[1]);if(d<bd){bd=d;bi=i}}return[bi,bd]}
 function step(q){const g=game;if(!g||g.lock||g.si>=g.strokes.length)return;const cur=g.strokes[g.si],[i,d]=nearest(q);g.total++;
-if(d<=tol()){g.on++;g.offSince=0;if(i>g.p)g.p=i;if(g.p>=cur.length-3){g.p=cur.length-1;strokeDone()}}
-else{const n=performance.now();if(!g.offSince)g.offSince=n;else if(n-g.offSince>1200)nag('stay','Oops! Stay on the road.')}}
+if(d<=tol()){g.on++;g.offSince=0;if(++g.onRun>=4)g.armed=true;if(i>g.p)g.p=i;if(g.p>=cur.length-3){g.p=cur.length-1;strokeDone()}}
+else{g.onRun=0;if(slip())return;const n=performance.now();if(!g.offSince)g.offSince=n;else if(n-g.offSince>1200)nag('stay','Oops! Stay on the road.')}}
 cv.addEventListener('pointerdown',e=>{const g=game;if(!g||g.lock||g.si>=g.strokes.length)return;e.preventDefault();actx();const q=grid(e),cur=g.strokes[g.si],d=Math.hypot(cur[g.p][0]-q[0],cur[g.p][1]-q[1]);
 if(d<=Math.max(tol()*1.6,22)){drag=true;try{cv.setPointerCapture(e.pointerId)}catch(_){}tone(90,.12,'sawtooth',.04,110)}else nag('finger','Put your finger on the truck.')});
 cv.addEventListener('pointermove',e=>{if(!drag)return;const evs=e.getCoalescedEvents?e.getCoalescedEvents():[e];for(const ev of(evs.length?evs:[e])){if(!drag)break;step(grid(ev))}});
@@ -458,6 +477,7 @@ $('#panel').innerHTML=`<div class="row" style="background:none;padding:0"><h2>Gr
 <div class="row"><label for="pVoice">Voice prompts</label><select id="pVoice">${opts([[1,'On'],[0,'Off']],st.voice?1:0)}</select></div>
 <div class="row"><label for="pCase">Words mode letters<small>Which letters the words are written in.</small></label><select id="pCase">${opts([['lower','Small letters'],['upper','Big letters']],st.wordCase)}</select></div>
 <div class="row"><label for="pDiff">Road width<small>Auto narrows the road as accuracy goes up. Now: ${TOLN[lvl()]}.</small></label><select id="pDiff">${opts([['auto','Auto'],[0,'Wide'],[1,'Medium'],[2,'Narrow'],[3,'Extra narrow']],st.diff)}</select></div>
+<div class="row"><label for="pFire">Fire chase<small>Each slip off the road brings the fire closer. If it reaches the truck, the letter starts over.</small></label><select id="pFire">${opts([[0,'Off'],[7,'Easy, 7 slips'],[5,'Normal, 5 slips'],[3,'Hard, 3 slips']],st.fire)}</select></div>
 <div class="row"><label for="pLen">Rounds per session<small>Each round is one letter, number or word.</small></label><select id="pLen">${opts([[3,'3, short'],[5,'5'],[8,'8, long']],st.len)}</select></div>
 <h3>Progress</h3>
 <div class="stats"><div class="stat"><b>${total}</b>characters traced</div><div class="stat"><b>${done.length} of 62</b>letters and numbers tried</div><div class="stat"><b>${st.stickers}</b>hero badges earned</div></div>
@@ -470,7 +490,7 @@ ${rows?`<div style="overflow-x:auto"><table><thead><tr><th>Character</th><th>Tri
 <div class="row"><span>Clears progress, badges and unlocked trucks on this iPad.</span><button id="pReset" class="danger">Reset progress</button></div>
 <div id="confirm" class="row"><span>Erase all progress and badges?</span><button id="pYes" class="danger">Yes, erase</button><button id="pNo">Cancel</button></div>`}
 $('#panel').addEventListener('input',e=>{const t=e.target;if(t.id==='pName'){t.value=t.value.toUpperCase().replace(/[^A-Z]/g,'').slice(0,10);st.name=t.value;save()}});
-$('#panel').addEventListener('change',e=>{const t=e.target;if(t.id==='pVoice')st.voice=t.value==='1';if(t.id==='pCase')st.wordCase=t.value;if(t.id==='pDiff'){st.diff=t.value;renderParent()}if(t.id==='pLen')st.len=+t.value;save()});
+$('#panel').addEventListener('change',e=>{const t=e.target;if(t.id==='pVoice')st.voice=t.value==='1';if(t.id==='pCase')st.wordCase=t.value;if(t.id==='pDiff'){st.diff=t.value;renderParent()}if(t.id==='pLen')st.len=+t.value;if(t.id==='pFire')st.fire=+t.value;save()});
 $('#panel').addEventListener('click',e=>{const id=e.target.id;if(id==='pBack')show('home');if(id==='pReset')$('#confirm').classList.add('on');if(id==='pNo')$('#confirm').classList.remove('on');if(id==='pYes'){st.stats={};st.stickers=0;st.level=0;st.truck='blaster';save();renderParent()}});
 
 /* Buttons */
