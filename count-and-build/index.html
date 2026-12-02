@@ -82,6 +82,7 @@ h1{font-size:clamp(36px,6.5vw,64px);margin:6px 0 0;letter-spacing:1px;color:#ff5
 .cell{background:#fff;border-radius:7px;display:flex;align-items:center;justify-content:center}
 .dot{width:86%;height:86%;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;
   font-weight:900;font-size:calc(var(--cell)*.52);position:relative;transition:transform .2s,box-shadow .2s}
+.dot.counted.now{animation:pop .6s}
 .dot.ca{background:var(--a)} .dot.cb{background:var(--b)} .dot.cr{background:var(--ok)}
 .dot.countable{cursor:pointer}
 .dot.counted{transform:scale(1.12);box-shadow:0 0 0 3px var(--sun)}
@@ -90,7 +91,7 @@ h1{font-size:clamp(36px,6.5vw,64px);margin:6px 0 0;letter-spacing:1px;color:#ff5
   background:linear-gradient(45deg,transparent 43%,var(--bad) 43%,var(--bad) 57%,transparent 57%),
              linear-gradient(-45deg,transparent 43%,var(--bad) 43%,var(--bad) 57%,transparent 57%)}
 .dot.gone{cursor:pointer}
-.dot.fly{animation:fly .7s forwards}
+.dot.fly{animation:fly 1s forwards}
 .cheer{font-size:clamp(22px,3.4vw,32px);font-weight:900;min-height:1.3em;color:var(--ok);text-align:center}
 .cheer.try{color:var(--b)}
 .helper{background:var(--sun);font-weight:900;font-size:clamp(18px,2.8vw,26px);padding:10px 26px;border-radius:999px;
@@ -435,7 +436,8 @@ function nextProblem(){ clearTimers(); state.problem = makeProblem(); renderProb
 
 function countDot(d){
   if(d.classList.contains('counted')) return;
-  state.counted++; d.classList.add('counted'); d.textContent = state.counted; tick(state.counted);
+  state.counted++; d.classList.add('counted','now'); d.textContent = state.counted; tick(state.counted);
+  setTimeout(function(){ d.classList.remove('now'); }, 600);
 }
 function resetCounts(){
   var ds = $('prob').querySelectorAll('.dot.counted');
@@ -453,11 +455,11 @@ $('countBtn').addEventListener('click', function(){
   if(state.busy) return;
   audio(); clearTimers(); resetCounts(); state.counting = true;
   var gone = [].slice.call($('prob').querySelectorAll('.dot.gone:not(.fly)')), delay = 0;
-  gone.forEach(function(d,i){ state.timers.push(setTimeout(function(){ d.classList.add('fly'); whoosh(); }, i*200)); });
-  if(gone.length) delay = gone.length*200 + 500;
+  gone.forEach(function(d,i){ state.timers.push(setTimeout(function(){ d.classList.add('fly'); whoosh(); }, i*600)); });
+  if(gone.length) delay = gone.length*600 + 900;
   var ds = [].slice.call($('prob').querySelectorAll('.dot.countable'));
-  ds.forEach(function(d,i){ state.timers.push(setTimeout(function(){ countDot(d); }, delay + i*420)); });
-  state.timers.push(setTimeout(function(){ state.counting = false; }, delay + ds.length*420));
+  ds.forEach(function(d,i){ state.timers.push(setTimeout(function(){ countDot(d); }, delay + i*1000)); });
+  state.timers.push(setTimeout(function(){ state.counting = false; }, delay + ds.length*1000));
 });
 
 var CHEERS = ['Great job!','You got it!','Super!','Yes!','Awesome!','Way to go!','Amazing!'];
