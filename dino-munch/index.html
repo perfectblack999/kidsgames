@@ -139,40 +139,40 @@ const $=s=>document.querySelector(s);
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const one=a=>a[Math.random()*a.length|0];
 
-/* words: [word, parts, how each part sounds (phonemes for the voice clips)] */
+/* words: [word, parts, how the voice says each part: a sound-alike spelling, or phonemes after a slash; @ sets a speed] */
 const W2=[
-["rabbit",["rab","bit"],["ɹˈæb","bˈɪt"]],
-["kitten",["kit","ten"],["kˈɪt","tˈɛn"]],
-["sunset",["sun","set"],["sˈʌn","sˈɛt"]],
-["cupcake",["cup","cake"],["kˈʌp","kˈeɪk"]],
-["hotdog",["hot","dog"],["hˈɑt","dˈɔɡ"]],
-["picnic",["pic","nic"],["pˈɪk","nˈɪk"]],
-["napkin",["nap","kin"],["nˈæp","kˈɪn"]],
-["basket",["bas","ket"],["bˈæs","kˈɛt"]],
-["magnet",["mag","net"],["mˈæɡ","nˈɛt"]],
-["pumpkin",["pump","kin"],["pˈʌmp","kˈɪn"]],
-["muffin",["muf","fin"],["mˈʌf","fˈɪn"]],
-["robot",["ro","bot"],["ɹˈoʊ","bˈɑt"]],
-["tiger",["ti","ger"],["tˈaɪ","ɡˈɜɹ"]],
-["lemon",["lem","on"],["lˈɛm","ˈɑn"]],
-["happy",["hap","py"],["hˈæp","pˈi"]],
-["sandbox",["sand","box"],["sˈænd","bˈɑks"]]
+["rabbit",["rab","bit"],["rab","bit!"]],
+["kitten",["kit","ten"],["kit","ten"]],
+["sunset",["sun","set"],["sun","set"]],
+["cupcake",["cup","cake"],["/kˈʌp","cake"]],
+["hotdog",["hot","dog"],["hot","dog"]],
+["picnic",["pic","nic"],["pick","nick"]],
+["napkin",["nap","kin"],["nap","kin"]],
+["basket",["bas","ket"],["bass","ket"]],
+["magnet",["mag","net"],["mag","net"]],
+["pumpkin",["pump!","kin"],["pump!","kin"]],
+["muffin",["muf","fin"],["muff","fin"]],
+["robot",["ro","bot"],["row","bot"]],
+["tiger",["ti","ger"],["tie","gur"]],
+["lemon",["lem","on"],["lem!","on"]],
+["happy",["hap","py"],["hap","pee"]],
+["sandbox",["sand","box"],["sand","box"]]
 ];
 const W3=[
-["banana",["ba","na","na"],["bˈɑ","nˈɑ","nˈɑ"]],
-["dinosaur",["di","no","saur"],["dˈaɪ","nˈoʊ","sˈɔɹ"]],
-["butterfly",["but","ter","fly"],["bˈʌt","tˈɜɹ","flˈaɪ"]],
-["elephant",["el","e","phant"],["ˈɛl","ˈɛ","fˈænt"]],
-["kangaroo",["kan","ga","roo"],["kˈæn","ɡˈɑ","ɹˈu"]],
-["tomato",["to","ma","to"],["tˈoʊ","mˈeɪ","tˈoʊ"]],
-["lollipop",["lol","li","pop"],["lˈɑl","lˈi","pˈɑp"]],
-["crocodile",["croc","o","dile"],["kɹˈɑk","ˈoʊ","dˈaɪl"]],
-["octopus",["oc","to","pus"],["ˈɑk","tˈoʊ","pˈʊs"]],
-["animal",["an","i","mal"],["ˈæn","ˈɪ","mˈæl"]],
-["pajamas",["pa","ja","mas"],["pˈɑ","ʤˈɑ","mˈɑs"]],
-["umbrella",["um","brel","la"],["ˈʌm","bɹˈɛl","lˈɑ"]],
-["computer",["com","pu","ter"],["kˈɑm","pjˈu","tˈɜɹ"]],
-["hamburger",["ham","bur","ger"],["hˈæm","bˈɜɹ","ɡˈɜɹ"]]
+["banana",["ba","na","na"],["/bˈɔ!","/nˈɔ","/nˈɔ"]],
+["dinosaur",["di","no","saur"],["die","no","sore"]],
+["butterfly",["but","ter","fly"],["but","tur","fly"]],
+["fantastic",["fan","tas","tic"],["fan!","tass","tick"]],
+["kangaroo",["kan","ga","roo"],["can","/ɡˈɔ","roo"]],
+["tomato",["to","ma","to"],["toe","may","toe"]],
+["lollipop",["lol","li","pop"],["/lˈɔl","lee","pop"]],
+["crocodile",["croc","o","dile"],["crock","oh","dial"]],
+["octopus",["oc","to","pus"],["ock","toe","puss!"]],
+["basketball",["bas","ket","ball"],["bass","ket","ball"]],
+["pajamas",["pa","ja","mas"],["/pˈɔ!","/ʤˈɔ","mahs"]],
+["umbrella",["um","brel","la"],["um","brel!@0.9","/lˈɔ"]],
+["computer",["com","pu","ter"],["com","pew","tur"]],
+["hamburger",["ham","bur","ger"],["ham","burr!","gur"]]
 ];
 const LV=[W2,W3];
 const LVNAME=[['Two parts','kit · ten'],['Three parts','ba · na · na']];
