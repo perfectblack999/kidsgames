@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Count &amp; Build</title>
+<style>
+:root{
+  --ink:#2d2a4a;--a:#3d7cf0;--b:#ff8a3d;--ok:#22b07d;--bad:#e5484d;--sun:#ffd84d;
+  --cell:clamp(14px,3.6vw,34px);
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{
+  font-family:"Trebuchet MS","Avenir Next","Segoe UI",system-ui,sans-serif;color:var(--ink);
+  background:linear-gradient(160deg,#fff4dc 0%,#ffe9f3 45%,#e3f2ff 100%);min-height:100vh;
+  touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;overflow-x:hidden;
+}
+.hidden{display:none!important}
+button{font:inherit;cursor:pointer;border:none;color:inherit;touch-action:manipulation}
+
+/* ---------- start screen ---------- */
+#start{max-width:920px;margin:0 auto;padding:14px 18px 40px;text-align:center;position:relative}
+.allgames{position:absolute;left:14px;top:14px;background:#fff;color:var(--ink);text-decoration:none;font-weight:800;font-size:18px;padding:8px 16px;border-radius:16px;box-shadow:0 3px 0 rgba(0,0,0,.12)}
+@media (max-width:600px){.allgames{position:static;display:inline-block}}
+h1{font-size:clamp(36px,6.5vw,64px);margin:6px 0 0;letter-spacing:1px;color:#ff5fa2;text-shadow:0 4px 0 #fff}
+.sub{font-size:clamp(16px,2.4vw,22px);margin:2px 0 0;opacity:.75;font-weight:700}
+.q{font-size:clamp(20px,3vw,28px);font-weight:800;margin:20px 0 10px}
+.choices{display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
+.pick{background:#fff;border-radius:24px;padding:12px 20px;box-shadow:0 5px 0 rgba(0,0,0,.12);border:5px solid transparent;
+  font-size:clamp(20px,3vw,28px);font-weight:800;min-width:130px;transition:transform .15s}
+.pick:active{transform:scale(.96)}
+.pick.sel{border-color:var(--a);background:#eef4ff}
+.pick .pv{width:130px;height:150px;display:flex;align-items:center;justify-content:center;margin:0 auto 6px}
+.pick .pv svg{max-width:100%;max-height:100%}
+.pick small{display:block;font-size:.6em;opacity:.7}
+.swatches{display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
+.sw{width:58px;height:58px;border-radius:50%;border:5px solid #fff;box-shadow:0 3px 0 rgba(0,0,0,.18)}
+.sw.sel{outline:5px solid var(--ink);outline-offset:2px}
+.go{margin-top:28px;background:var(--ok);color:#fff;font-size:clamp(30px,4.5vw,44px);font-weight:900;padding:14px 70px;
+  border-radius:999px;box-shadow:0 7px 0 #15805a}
+.go:active{transform:translateY(5px);box-shadow:0 2px 0 #15805a}
+
+/* ---------- game screen ---------- */
+#game{display:grid;grid-template-columns:1fr minmax(220px,32%);grid-template-rows:auto 1fr;
+  grid-template-areas:"top top" "play build";min-height:100vh}
+#game.r10{--cell:clamp(16px,min(3.6vw,5.5vh),44px)}
+.top{grid-area:top;display:flex;align-items:center;gap:10px;padding:10px 14px}
+.chip{background:#fff;border-radius:16px;padding:8px 16px;font-weight:800;font-size:clamp(16px,2.2vw,20px);
+  box-shadow:0 3px 0 rgba(0,0,0,.12);display:flex;align-items:center;gap:6px}
+.chip svg{width:22px;height:22px}
+.pips{display:flex;gap:4px;flex:1;justify-content:center;flex-wrap:wrap}
+.pip{width:clamp(20px,3.4vw,34px);height:clamp(20px,3.4vw,34px)}
+.pip path{fill:#fff;stroke:#e2c35a;stroke-width:3}
+.pip.on path{fill:var(--sun);stroke:#e0a800}
+.pip.on{animation:pop .5s}
+.play{grid-area:play;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:8px 10px 24px}
+.build{grid-area:build;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px;gap:6px}
+.stage{position:relative;width:100%;max-width:340px;aspect-ratio:var(--ar,2/3);max-height:72vh;
+  background:radial-gradient(circle at 50% 60%,#fff 0%,rgba(255,255,255,.55) 55%,rgba(255,255,255,0) 72%)}
+.layer{position:absolute;inset:0}
+.layer svg{width:100%;height:100%;display:block}
+.ghost{opacity:.14;filter:grayscale(1)}
+.live .part{opacity:0;transform:scale(.2);transform-box:fill-box;transform-origin:center;
+  transition:opacity .3s,transform .7s cubic-bezier(.34,1.7,.5,1)}
+.live .part.on{opacity:1;transform:none}
+.buildlbl{font-weight:800;font-size:clamp(16px,2.4vw,22px);text-align:center}
+
+.prob{display:flex;align-items:flex-start;justify-content:center;gap:clamp(4px,1.4vw,16px)}
+.card{background:#fff;border-radius:22px;padding:10px 10px 12px;box-shadow:0 5px 0 rgba(0,0,0,.1);
+  display:flex;flex-direction:column;align-items:center;gap:8px}
+.num{font-size:clamp(44px,8vw,86px);font-weight:900;line-height:1}
+.card.a .num{color:var(--a)} .card.b .num{color:var(--b)} .card.ans .num{color:#b5b3c9}
+.card.ans .num.ok{color:var(--ok);animation:pop .5s}
+.card.sub .num{color:var(--bad)}
+.symw{display:flex;flex-direction:column;align-items:center;padding-top:clamp(10px,2vw,22px);min-width:clamp(34px,6vw,64px)}
+.sym{font-size:clamp(40px,7vw,76px);font-weight:900;line-height:1}
+.symlbl{font-size:clamp(12px,1.8vw,17px);font-weight:800;opacity:.6;white-space:nowrap}
+.frames{display:flex;flex-direction:column;gap:6px}
+.frame{display:grid;grid-template-columns:repeat(5,var(--cell));grid-auto-rows:var(--cell);gap:3px;padding:4px;
+  background:#efeef7;border-radius:10px}
+.cell{background:#fff;border-radius:7px;display:flex;align-items:center;justify-content:center}
+.dot{width:86%;height:86%;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;
+  font-weight:900;font-size:calc(var(--cell)*.52);position:relative;transition:transform .2s,box-shadow .2s}
+.dot.ca{background:var(--a)} .dot.cb{background:var(--b)} .dot.cr{background:var(--ok)}
+.dot.countable{cursor:pointer}
+.dot.counted{transform:scale(1.12);box-shadow:0 0 0 3px var(--sun)}
+.dot.gone,.dot.takeaway{background:#f3c1c3}
+.dot.gone::after,.dot.takeaway::after{content:"";position:absolute;inset:-4%;
+  background:linear-gradient(45deg,transparent 43%,var(--bad) 43%,var(--bad) 57%,transparent 57%),
+             linear-gradient(-45deg,transparent 43%,var(--bad) 43%,var(--bad) 57%,transparent 57%)}
+.dot.gone{cursor:pointer}
+.dot.fly{animation:fly .7s forwards}
+.cheer{font-size:clamp(22px,3.4vw,32px);font-weight:900;min-height:1.3em;color:var(--ok);text-align:center}
+.cheer.try{color:var(--b)}
+.helper{background:var(--sun);font-weight:900;font-size:clamp(18px,2.8vw,26px);padding:10px 26px;border-radius:999px;
+  box-shadow:0 4px 0 #c9a42a;display:flex;align-items:center;gap:8px}
+.helper:active{transform:translateY(3px);box-shadow:0 1px 0 #c9a42a}
+.helper.pulse{animation:pulse .9s 3}
+.answers{display:flex;gap:clamp(12px,3vw,30px)}
+.ansb{background:#fff;font-size:clamp(40px,7vw,70px);font-weight:900;width:clamp(86px,15vw,140px);height:clamp(86px,15vw,140px);
+  border-radius:28px;box-shadow:0 7px 0 rgba(0,0,0,.15);transition:transform .1s}
+.ansb:active{transform:translateY(4px);box-shadow:0 3px 0 rgba(0,0,0,.15)}
+.ansb.right{background:var(--ok);color:#fff;animation:pop .5s}
+.ansb.wrong{animation:shake .45s;opacity:.3}
+
+@media (max-aspect-ratio:1/1){
+  #game{grid-template-columns:1fr;grid-template-rows:auto auto 1fr;grid-template-areas:"top" "build" "play"}
+  .stage{height:24vh;width:auto;max-width:none}
+  .build{padding:0}
+  .play{justify-content:flex-start;padding-top:24px}
+}
+
+/* ---------- party ---------- */
+#party{position:fixed;inset:0;z-index:10;overflow:hidden;
+  background:radial-gradient(circle at 50% 40%,#fffbe8,#ffe1f0 60%,#d9ecff)}
+.party-title{position:absolute;top:3%;left:0;right:0;text-align:center;font-size:clamp(36px,7vw,76px);font-weight:900;
+  color:#ff5fa2;text-shadow:0 4px 0 #fff;z-index:3;animation:pulse 1.2s infinite}
+.dancer{position:absolute;width:min(36vw,300px);z-index:2;animation:wander 9s ease-in-out infinite}
+.dancer.pony{width:min(44vw,380px)}
+.dancer .inner{animation:hop .45s ease-in-out infinite alternate;transform-origin:50% 100%}
+.dancer .spin{animation:spin 9s linear infinite}
+.dancer svg{width:100%;height:auto;display:block}
+.party-btns{position:absolute;bottom:4%;left:0;right:0;display:flex;gap:16px;justify-content:center;z-index:3}
+.party-btns .go{margin:0;padding:12px 40px}
+.party-btns .home2{background:#fff;color:var(--ink);box-shadow:0 7px 0 rgba(0,0,0,.15)}
+.confetti span{position:absolute;top:-30px;width:12px;height:18px;border-radius:3px;animation:fall linear infinite}
+
+.dancing .arm-l{transform-box:view-box;transform-origin:59px 106px;animation:waveL .35s ease-in-out infinite alternate}
+.dancing .arm-r{transform-box:view-box;transform-origin:141px 106px;animation:waveR .35s ease-in-out infinite alternate}
+.dancing .cape{transform-box:view-box;transform-origin:100px 98px;animation:flap .3s ease-in-out infinite alternate}
+.dancing .tail{transform-box:view-box;transform-origin:84px 124px;animation:swish .35s ease-in-out infinite alternate}
+.dancing .headgrp{transform-box:view-box;transform-origin:200px 130px;animation:nod .45s ease-in-out infinite alternate}
+.dancing .legs-front{transform-box:view-box;transform-origin:205px 150px;animation:prance .45s ease-in-out infinite alternate}
+
+@keyframes pop{0%{transform:scale(.4)}60%{transform:scale(1.2)}100%{transform:scale(1)}}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-12px)}40%{transform:translateX(12px)}60%{transform:translateX(-8px)}80%{transform:translateX(8px)}}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
+@keyframes fly{to{transform:translateY(-70px) scale(.2) rotate(180deg);opacity:0}}
+@keyframes fall{to{transform:translateY(115vh) rotate(720deg)}}
+@keyframes hop{from{transform:translateY(0) rotate(-7deg)}to{transform:translateY(-34px) rotate(7deg)}}
+@keyframes spin{0%,70%{transform:rotate(0)}80%{transform:rotate(360deg)}100%{transform:rotate(360deg)}}
+@keyframes wander{
+  0%{left:4%;top:22%} 20%{left:58%;top:10%} 40%{left:62%;top:42%}
+  60%{left:30%;top:50%} 80%{left:4%;top:38%} 100%{left:4%;top:22%}}
+@keyframes waveL{from{transform:rotate(0)}to{transform:rotate(120deg)}}
+@keyframes waveR{from{transform:rotate(0)}to{transform:rotate(-120deg)}}
+@keyframes flap{from{transform:skewX(-8deg)}to{transform:skewX(8deg)}}
+@keyframes swish{from{transform:rotate(-14deg)}to{transform:rotate(14deg)}}
+@keyframes nod{from{transform:rotate(-6deg)}to{transform:rotate(6deg)}}
+@keyframes prance{from{transform:rotate(0)}to{transform:rotate(-14deg)}}
+</style>
+</head>
+<body>
+
+<!-- START -->
+<div id="start">
+  <a class="allgames" href="../">All games</a>
+  <h1>Count &amp; Build</h1>
+  <div class="sub">Solve problems to build your friend!</div>
+
+  <div class="q">What do you want to build?</div>
+  <div class="choices" id="builderPicks">
+    <button class="pick" data-builder="hero"><span class="pv" id="pvHero"></span>Superhero</button>
+    <button class="pick" data-builder="pony"><span class="pv" id="pvPony"></span>Pony</button>
+  </div>
+
+  <div class="q">Pick a color</div>
+  <div class="swatches" id="swatches"></div>
+
+  <div class="q">Which numbers?</div>
+  <div class="choices" id="rangePicks">
+    <button class="pick" data-range="10">1 to 10</button>
+    <button class="pick" data-range="20">1 to 20</button>
+  </div>
+
+  <div class="q">Add or take away?</div>
+  <div class="choices" id="modePicks">
+    <button class="pick" data-mode="add">+ Add</button>
+    <button class="pick" data-mode="sub">&minus; Take away</button>
+    <button class="pick" data-mode="mix">Both</button>
+  </div>
+
+  <button class="go" id="goBtn">Go!</button>
+</div>
+
+<!-- GAME -->
+<div id="game" class="hidden">
+  <div class="top">
+    <button class="chip" id="homeBtn"><svg viewBox="0 0 24 24"><path d="M3 11 12 3l9 8v10h-6v-6H9v6H3z" fill="currentColor"/></svg>Home</button>
+    <div class="pips" id="pips"></div>
+    <button class="chip" id="soundBtn"></button>
+  </div>
+  <div class="play">
+    <div class="prob" id="prob"></div>
+    <button class="helper" id="countBtn">Count with me</button>
+    <div class="cheer" id="cheer"></div>
+    <div class="answers" id="answers"></div>
+  </div>
+  <div class="build">
+    <div class="stage" id="stage">
+      <div class="layer ghost" id="ghost"></div>
+      <div class="layer live" id="live"></div>
+    </div>
+    <div class="buildlbl" id="buildLbl"></div>
+  </div>
+</div>
+
+<!-- PARTY -->
+<div id="party" class="hidden">
+  <div class="confetti" id="confetti"></div>
+  <div class="party-title" id="partyTitle">You built it!</div>
+  <div id="dancers"></div>
+  <div class="party-btns">
+    <button class="go" id="againBtn">Play again</button>
+    <button class="go home2" id="home2Btn">Home</button>
+  </div>
+</div>
+
+<script>
+(function(){
+"use strict";
+var TOTAL = 10;
+
+var HERO_P = [
+  {main:'#2f6fe4', accent:'#e53935'},
+  {main:'#7b3fe4', accent:'#ffb300'},
+  {main:'#1fa45a', accent:'#ff7a1a'},
+  {main:'#ec4f9b', accent:'#6a2bc2'},
+  {main:'#d7263d', accent:'#1e88e5'}
+];
+var PONY_P = [
+  {main:'#ffc1d9', snout:'#ffe3ee', mane:'#8e44ad', extra:'#29b6f6'},
+  {main:'#d9c7ff', snout:'#ede4ff', mane:'#ff5fa2', extra:'#ffca28'},
+  {main:'#ffffff', snout:'#f4f0f6', mane:'#42a5f5', extra:'#ff7043'},
+  {main:'#ffd36b', snout:'#ffe9b0', mane:'#e53935', extra:'#7e57c2'},
+  {main:'#9fd8ff', snout:'#d2efff', mane:'#5e35b1', extra:'#ff4f9a'}
+];
+
+/* ---------- saved settings ---------- */
+var state = {builder:'hero', range:10, mode:'add', color:0, sound:true,
+             step:0, problem:null, counted:0, busy:false, seen:{}, timers:[]};
+try{
+  var saved = JSON.parse(localStorage.getItem('countbuild') || '{}');
+  ['builder','range','mode','color','sound'].forEach(function(k){ if(saved[k] !== undefined) state[k] = saved[k]; });
+}catch(e){}
+function save(){
+  try{ localStorage.setItem('countbuild', JSON.stringify({builder:state.builder,range:state.range,mode:state.mode,color:state.color,sound:state.sound})); }catch(e){}
+}
+
+function $(id){ return document.getElementById(id); }
+function rnd(a,b){ return a + Math.floor(Math.random()*(b-a+1)); }
+function shuffle(arr){ for(var i=arr.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=arr[i]; arr[i]=arr[j]; arr[j]=t; } return arr; }
+
+/* ---------- drawings ---------- */
+function starPts(cx,cy,R,r){
+  var p=[]; for(var i=0;i<10;i++){ var a=(-90+36*i)*Math.PI/180, rr=i%2?r:R; p.push((cx+rr*Math.cos(a)).toFixed(1)+','+(cy+rr*Math.sin(a)).toFixed(1)); }
+  return p.join(' ');
+}
+function heroSVG(p){
+  var skin='#9a5b34', hair='#24150c', gold='#ffc83d';
+  return '<svg viewBox="0 0 200 300" xmlns="http://www.w3.org/2000/svg">'+
+  '<g class="part part-9 cape"><path d="M72 98 L128 98 L154 264 Q100 280 46 264 Z" fill="'+p.accent+'"/><path d="M72 98 L128 98 L133 118 L67 118Z" fill="rgba(0,0,0,.14)"/></g>'+
+  '<g class="part part-4 arms">'+
+    '<g class="arm-l"><rect x="50" y="102" width="18" height="66" rx="9" fill="'+p.main+'" transform="rotate(18 59 106)"/><circle cx="40" cy="166" r="10" fill="'+skin+'"/></g>'+
+    '<g class="arm-r"><rect x="132" y="102" width="18" height="66" rx="9" fill="'+p.main+'" transform="rotate(-18 141 106)"/><circle cx="160" cy="166" r="10" fill="'+skin+'"/></g>'+
+  '</g>'+
+  '<g class="part part-1 legs"><rect x="78" y="180" width="19" height="62" rx="6" fill="'+p.main+'"/><rect x="103" y="180" width="19" height="62" rx="6" fill="'+p.main+'"/>'+
+    '<rect x="72" y="236" width="28" height="22" rx="9" fill="'+p.accent+'"/><rect x="100" y="236" width="28" height="22" rx="9" fill="'+p.accent+'"/></g>'+
+  '<g class="part part-2 body"><rect x="68" y="94" width="64" height="96" rx="22" fill="'+p.main+'"/><path d="M80 96 Q100 108 120 96" stroke="rgba(0,0,0,.15)" stroke-width="4" fill="none"/></g>'+
+  '<g class="part part-3 belt"><rect x="68" y="166" width="64" height="11" fill="'+gold+'"/><rect x="92" y="162" width="16" height="18" rx="3" fill="#fff3c4" stroke="'+gold+'" stroke-width="3"/></g>'+
+  '<g class="part part-10 emblem"><circle cx="100" cy="129" r="22" fill="#fff"/><polygon points="'+starPts(100,130,18,8)+'" fill="'+gold+'" stroke="#e0a800" stroke-width="2"/></g>'+
+  '<g class="part part-5 head"><rect x="92" y="82" width="16" height="16" fill="'+skin+'"/><circle cx="70" cy="64" r="6" fill="'+skin+'"/><circle cx="130" cy="64" r="6" fill="'+skin+'"/><circle cx="100" cy="62" r="30" fill="'+skin+'"/></g>'+
+  '<g class="part part-6 hair"><path d="M69 62 Q64 24 100 26 Q136 24 131 62 Q127 43 113 41 Q101 50 85 43 Q72 47 69 62Z" fill="'+hair+'"/></g>'+
+  '<g class="part part-8 mask"><path d="M68 55 Q100 46 132 55 L133 72 Q100 65 67 72Z" fill="'+p.accent+'"/><ellipse cx="88" cy="63" rx="8.5" ry="6.5" fill="#fff"/><ellipse cx="112" cy="63" rx="8.5" ry="6.5" fill="#fff"/></g>'+
+  '<g class="part part-7 face"><circle cx="88" cy="63" r="4.2" fill="#1a1a1a"/><circle cx="112" cy="63" r="4.2" fill="#1a1a1a"/><circle cx="89.5" cy="61.5" r="1.4" fill="#fff"/><circle cx="113.5" cy="61.5" r="1.4" fill="#fff"/>'+
+    '<path d="M87 76 Q100 88 113 76" stroke="#3b1d0e" stroke-width="3.5" fill="none" stroke-linecap="round"/><circle cx="80" cy="76" r="4" fill="#ff8a80" opacity=".45"/><circle cx="120" cy="76" r="4" fill="#ff8a80" opacity=".45"/></g>'+
+  '</svg>';
+}
+function flower(cx,cy,c){
+  var s=''; for(var i=0;i<5;i++){ var a=(i*72-90)*Math.PI/180; s+='<circle cx="'+(cx+5.5*Math.cos(a)).toFixed(1)+'" cy="'+(cy+5.5*Math.sin(a)).toFixed(1)+'" r="4.6" fill="'+c+'"/>'; }
+  return s+'<circle cx="'+cx+'" cy="'+cy+'" r="3.6" fill="#ffd84d"/>';
+}
+function ponySVG(p){
+  var o=' stroke="rgba(70,40,90,.28)" stroke-width="2"', hoof='#6d4c41';
+  return '<svg viewBox="0 0 300 250" xmlns="http://www.w3.org/2000/svg">'+
+  '<g class="part part-8 tail"><path d="M80 120 Q34 104 34 150 Q32 188 54 216 Q46 184 64 170 Q60 198 78 208 Q72 172 90 142Z" fill="'+p.mane+'"/></g>'+
+  '<g class="part part-2 legs">'+
+    '<g><rect x="96" y="146" width="21" height="64" rx="9" fill="'+p.main+'"'+o+'/><rect x="96" y="146" width="21" height="64" rx="9" fill="rgba(0,0,0,.07)"/>'+
+       '<rect x="120" y="146" width="21" height="64" rx="9" fill="'+p.main+'"'+o+'/></g>'+
+    '<g class="legs-front"><rect x="180" y="146" width="21" height="64" rx="9" fill="'+p.main+'"'+o+'/><rect x="180" y="146" width="21" height="64" rx="9" fill="rgba(0,0,0,.07)"/>'+
+       '<rect x="204" y="146" width="21" height="64" rx="9" fill="'+p.main+'"'+o+'/></g>'+
+  '</g>'+
+  '<g class="part part-3 hooves"><rect x="94" y="204" width="25" height="14" rx="5" fill="'+hoof+'"/><rect x="118" y="204" width="25" height="14" rx="5" fill="'+hoof+'"/>'+
+    '<rect x="178" y="204" width="25" height="14" rx="5" fill="'+hoof+'"/><rect x="202" y="204" width="25" height="14" rx="5" fill="'+hoof+'"/></g>'+
+  '<g class="part part-1 body"><ellipse cx="152" cy="136" rx="78" ry="45" fill="'+p.main+'"'+o+'/><ellipse cx="150" cy="152" rx="50" ry="18" fill="'+p.snout+'" opacity=".7"/></g>'+
+  '<g class="part part-9 saddle"><path d="M120 97 Q152 88 184 97 L188 132 Q152 141 116 132Z" fill="'+p.extra+'"'+o+'/>'+
+    '<path d="M152 125 C140 115 138 106 145 103 C149 101 152 104 152 107 C152 104 155 101 159 103 C166 106 164 115 152 125Z" fill="#fff"/></g>'+
+  '<g class="headgrp">'+
+    '<g class="part part-4 head"><path d="M178 128 L204 66 L240 80 L222 142Z" fill="'+p.main+'"/>'+
+      '<ellipse cx="238" cy="70" rx="37" ry="27" transform="rotate(18 238 70)" fill="'+p.main+'"'+o+'/><ellipse cx="263" cy="87" rx="20" ry="16" fill="'+p.snout+'"'+o+'/></g>'+
+    '<g class="part part-5 ear"><path d="M219 52 L223 18 L242 47Z" fill="'+p.main+'"'+o+'/><path d="M224 47 L225 28 L235 45Z" fill="'+p.snout+'"/></g>'+
+    '<g class="part part-7 mane"><path d="M228 36 Q204 38 208 60 Q188 66 197 84 Q178 92 189 110 Q176 120 184 134 L204 122 L218 72 L238 48Z" fill="'+p.mane+'"/>'+
+      '<path d="M226 38 Q244 28 254 46 Q240 42 233 54Z" fill="'+p.mane+'"/></g>'+
+    '<g class="part part-6 face"><ellipse cx="246" cy="67" rx="6" ry="7.5" fill="#1a1a1a"/><circle cx="248" cy="64" r="2.2" fill="#fff"/>'+
+      '<path d="M240 59 L236 54 M245 58 L244 52 M250 59 L252 53" stroke="#1a1a1a" stroke-width="2" stroke-linecap="round"/>'+
+      '<circle cx="272" cy="84" r="2.6" fill="#7a4a5a"/><path d="M256 97 Q265 104 274 97" stroke="#7a4a5a" stroke-width="3" fill="none" stroke-linecap="round"/>'+
+      '<circle cx="251" cy="84" r="6" fill="#ff8fab" opacity=".55"/></g>'+
+    '<g class="part part-10 crown">'+flower(210,44,'#ff5fa2')+flower(232,32,'#ffffff')+flower(250,38,'#7ad3ff')+'</g>'+
+  '</g>'+
+  '</svg>';
+}
+function palettes(){ return state.builder === 'hero' ? HERO_P : PONY_P; }
+function charSVG(b, c){ return b === 'hero' ? heroSVG(HERO_P[c] || HERO_P[0]) : ponySVG(PONY_P[c] || PONY_P[0]); }
+var PART_WORDS = {
+  hero: ['legs and boots','body','belt','arms','head','hair','smile','mask','cape','star'],
+  pony: ['body','legs','hooves','head','ear','smile','mane','tail','saddle','flowers']
+};
+
+/* ---------- sound (simple tones, no voice) ---------- */
+var ac = null;
+function audio(){
+  if(!ac){ try{ ac = new (window.AudioContext || window.webkitAudioContext)(); }catch(e){ ac = null; } }
+  if(ac && ac.state === 'suspended'){ try{ ac.resume(); }catch(e){} }
+  return ac;
+}
+function tone(f, d, t, type, vol){
+  if(!state.sound) return;
+  var c = audio(); if(!c) return;
+  try{
+    var o = c.createOscillator(), g = c.createGain(), s = c.currentTime + (t || 0);
+    o.type = type || 'sine'; o.frequency.value = f;
+    g.gain.setValueAtTime(vol || .16, s); g.gain.exponentialRampToValueAtTime(.001, s + (d || .15));
+    o.connect(g); g.connect(c.destination); o.start(s); o.stop(s + (d || .15) + .05);
+  }catch(e){}
+}
+function tick(n){ tone(330 + n*30, .12, 0, 'triangle', .14); }
+function chime(){ [523,659,784,1047].forEach(function(f,i){ tone(f,.22,i*.09,'triangle',.15); }); }
+function boop(){ tone(220,.2,0,'sine',.14); tone(180,.25,.12,'sine',.12); }
+function whoosh(){ tone(600,.12,0,'sine',.08); tone(400,.12,.05,'sine',.06); }
+function fanfare(){ [523,659,784,659,784,1047,1047].forEach(function(f,i){ tone(f,.25,i*.14,'square',.08); }); }
+
+/* ---------- start screen ---------- */
+function renderStart(){
+  $('pvHero').innerHTML = charSVG('hero', state.builder === 'hero' ? state.color : 0);
+  $('pvPony').innerHTML = charSVG('pony', state.builder === 'pony' ? state.color : 0);
+  sel('#builderPicks .pick', 'builder', state.builder);
+  sel('#rangePicks .pick', 'range', String(state.range));
+  sel('#modePicks .pick', 'mode', state.mode);
+  var sw = '', pal = palettes();
+  for(var i=0;i<pal.length;i++){
+    var c1 = pal[i].main, c2 = state.builder === 'hero' ? pal[i].accent : pal[i].mane;
+    sw += '<button class="sw'+(i===state.color?' sel':'')+'" data-color="'+i+'" style="background:linear-gradient(135deg,'+c1+' 50%,'+c2+' 50%)" aria-label="color '+(i+1)+'"></button>';
+  }
+  $('swatches').innerHTML = sw;
+}
+function sel(q, key, val){
+  var els = document.querySelectorAll(q);
+  for(var i=0;i<els.length;i++){ els[i].classList.toggle('sel', els[i].getAttribute('data-'+key) === val); }
+}
+document.addEventListener('click', function(e){
+  var t = e.target.closest ? e.target.closest('[data-builder],[data-range],[data-mode],[data-color]') : null;
+  if(!t || !$('start').contains(t)) return;
+  audio();
+  if(t.hasAttribute('data-builder')){
+    if(state.builder !== t.getAttribute('data-builder')){ state.builder = t.getAttribute('data-builder'); state.color = 0; }
+  }
+  if(t.hasAttribute('data-range')) state.range = parseInt(t.getAttribute('data-range'),10);
+  if(t.hasAttribute('data-mode')) state.mode = t.getAttribute('data-mode');
+  if(t.hasAttribute('data-color')) state.color = parseInt(t.getAttribute('data-color'),10);
+  tone(660,.08,0,'triangle',.1);
+  save(); renderStart();
+});
+
+/* ---------- problems ---------- */
+function makeProblem(){
+  var max = state.range, op, a, b, ans, key, tries = 0;
+  do{
+    op = state.mode === 'mix' ? (Math.random() < .5 ? '+' : '-') : (state.mode === 'add' ? '+' : '-');
+    if(op === '+'){
+      a = rnd(1, max-1); b = rnd(1, max-a); ans = a + b;
+      if(max === 20 && ans <= 10 && Math.random() < .7) { key = null; tries++; continue; }
+    } else {
+      a = (max === 20 && Math.random() < .7) ? rnd(11, 20) : rnd(2, Math.min(10, max));
+      b = rnd(1, a); ans = a - b;
+      if(ans === 0 && Math.random() < .75) { key = null; tries++; continue; }
+    }
+    key = a + op + b; tries++;
+  } while((key === null || state.seen[key]) && tries < 60);
+  state.seen[key] = true;
+  return {a:a, b:b, op:op, ans:ans};
+}
+function makeChoices(ans, max){
+  var picked = [ans], pool = [];
+  [1,-1,2,-2,3,-3,4,-4].forEach(function(d){ var v = ans + d; if(v >= 0 && v <= max) pool.push(v); });
+  shuffle(pool);
+  for(var i=0;i<pool.length && picked.length<3;i++) picked.push(pool[i]);
+  return shuffle(picked);
+}
+function framesHTML(n, cls, opt){
+  opt = opt || {};
+  var nf = Math.max(opt.minFrames || 1, Math.ceil(n/10)), h = '<div class="frames">';
+  for(var f=0; f<nf; f++){
+    h += '<div class="frame">';
+    for(var i=0;i<10;i++){
+      var k = f*10 + i; h += '<div class="cell">';
+      if(k < n){
+        var gone = opt.crossFrom != null && k >= opt.crossFrom;
+        h += '<div class="dot '+cls+(gone?' gone':'')+(opt.countable && !gone ? ' countable' : '')+'"></div>';
+      }
+      h += '</div>';
+    }
+    h += '</div>';
+  }
+  return h + '</div>';
+}
+function clearTimers(){ state.timers.forEach(clearTimeout); state.timers = []; state.counting = false; }
+
+function renderProblem(){
+  var p = state.problem, sub = p.op === '-', maxF = state.range / 10;
+  $('prob').innerHTML =
+    '<div class="card a"><div class="num">'+p.a+'</div>'+framesHTML(p.a,'ca',{countable:true, crossFrom: sub ? p.a - p.b : null})+'</div>'+
+    '<div class="symw"><div class="sym">'+(sub?'&minus;':'+')+'</div><div class="symlbl">'+(sub?'take away':'add')+'</div></div>'+
+    '<div class="card '+(sub?'sub':'b')+'"><div class="num">'+p.b+'</div>'+framesHTML(p.b, sub ? 'takeaway' : 'cb', {countable:!sub})+'</div>'+
+    '<div class="symw"><div class="sym">=</div><div class="symlbl">makes</div></div>'+
+    '<div class="card ans"><div class="num">?</div>'+framesHTML(0,'cr',{minFrames:maxF})+'</div>';
+  var ch = makeChoices(p.ans, state.range), h = '';
+  ch.forEach(function(v){ h += '<button class="ansb" data-v="'+v+'">'+v+'</button>'; });
+  $('answers').innerHTML = h;
+  $('cheer').textContent = ''; $('cheer').className = 'cheer';
+  $('countBtn').classList.remove('pulse');
+  state.counted = 0; state.busy = false;
+}
+function nextProblem(){ clearTimers(); state.problem = makeProblem(); renderProblem(); }
+
+function countDot(d){
+  if(d.classList.contains('counted')) return;
+  state.counted++; d.classList.add('counted'); d.textContent = state.counted; tick(state.counted);
+}
+function resetCounts(){
+  var ds = $('prob').querySelectorAll('.dot.counted');
+  for(var i=0;i<ds.length;i++){ ds[i].classList.remove('counted'); ds[i].textContent = ''; }
+  state.counted = 0;
+}
+$('prob').addEventListener('click', function(e){
+  var d = e.target.closest ? e.target.closest('.dot') : null;
+  if(!d || state.busy) return;
+  audio();
+  if(d.classList.contains('gone') && !d.classList.contains('fly')){ d.classList.add('fly'); whoosh(); return; }
+  if(d.classList.contains('countable') && !state.counting) countDot(d);
+});
+$('countBtn').addEventListener('click', function(){
+  if(state.busy) return;
+  audio(); clearTimers(); resetCounts(); state.counting = true;
+  var gone = [].slice.call($('prob').querySelectorAll('.dot.gone:not(.fly)')), delay = 0;
+  gone.forEach(function(d,i){ state.timers.push(setTimeout(function(){ d.classList.add('fly'); whoosh(); }, i*200)); });
+  if(gone.length) delay = gone.length*200 + 500;
+  var ds = [].slice.call($('prob').querySelectorAll('.dot.countable'));
+  ds.forEach(function(d,i){ state.timers.push(setTimeout(function(){ countDot(d); }, delay + i*420)); });
+  state.timers.push(setTimeout(function(){ state.counting = false; }, delay + ds.length*420));
+});
+
+var CHEERS = ['Great job!','You got it!','Super!','Yes!','Awesome!','Way to go!','Amazing!'];
+$('answers').addEventListener('click', function(e){
+  var btn = e.target.closest ? e.target.closest('.ansb') : null;
+  if(!btn || btn.disabled || state.busy) return;
+  audio();
+  var v = parseInt(btn.getAttribute('data-v'),10), p = state.problem;
+  if(v === p.ans){
+    state.busy = true; clearTimers();
+    btn.classList.add('right'); chime();
+    $('prob').querySelector('.card.ans').innerHTML = '<div class="num ok">'+v+'</div>'+framesHTML(v,'cr',{minFrames:state.range/10});
+    $('cheer').className = 'cheer';
+    $('cheer').textContent = CHEERS[rnd(0,CHEERS.length-1)];
+    addPart();
+    setTimeout(function(){ if(state.step >= TOTAL) party(); else nextProblem(); }, 1700);
+  } else {
+    btn.classList.add('wrong'); btn.disabled = true; boop();
+    $('cheer').className = 'cheer try';
+    $('cheer').textContent = 'Try again! Count the dots.';
+    var cb = $('countBtn'); cb.classList.remove('pulse'); void cb.offsetWidth; cb.classList.add('pulse');
+  }
+});
+
+/* ---------- building ---------- */
+function renderBuild(){
+  var svg = charSVG(state.builder, state.color);
+  $('stage').style.setProperty('--ar', state.builder === 'hero' ? '2/3' : '6/5');
+  $('ghost').innerHTML = svg; $('live').innerHTML = svg;
+  for(var i=1;i<=state.step;i++){ var el = $('live').querySelector('.part-'+i); if(el) el.classList.add('on'); }
+  updateLabels();
+}
+function addPart(){
+  state.step++;
+  var el = $('live').querySelector('.part-'+state.step);
+  if(el) el.classList.add('on');
+  tone(880,.15,.35,'sine',.1);
+  updateLabels(true);
+}
+function updateLabels(popLast){
+  var h = '';
+  for(var i=1;i<=TOTAL;i++){
+    h += '<svg class="pip'+(i<=state.step?' on':'')+'" viewBox="0 0 40 40"'+(popLast && i===state.step ? '' : ' style="animation:none"')+'><path d="M'+starPts(20,21,17,7.5).replace(/ /g,' L')+'Z"/></svg>';
+  }
+  $('pips').innerHTML = h;
+  var name = state.builder === 'hero' ? 'superhero' : 'pony';
+  if(state.step === 0) $('buildLbl').textContent = 'Build your ' + name + '!';
+  else $('buildLbl').textContent = 'You added the ' + PART_WORDS[state.builder][state.step-1] + '!';
+}
+function renderSound(){
+  $('soundBtn').innerHTML = state.sound
+    ? '<svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 4V5L7 9zm13 3a4 4 0 0 0-2-3.5v7A4 4 0 0 0 16 12zm-2-8v2a7 7 0 0 1 0 12v2a9 9 0 0 0 0-16z" fill="currentColor"/></svg>Sound'
+    : '<svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 4V5L7 9zm13.6 3 2.7-2.7-1.4-1.4-2.7 2.7-2.7-2.7-1.4 1.4 2.7 2.7-2.7 2.7 1.4 1.4 2.7-2.7 2.7 2.7 1.4-1.4z" fill="currentColor"/></svg>Quiet';
+}
+$('soundBtn').addEventListener('click', function(){ state.sound = !state.sound; save(); renderSound(); if(state.sound){ audio(); tone(660,.1); } });
+
+/* ---------- party ---------- */
+function party(){
+  clearTimers(); fanfare();
+  var name = state.builder === 'hero' ? 'superhero' : 'pony';
+  $('partyTitle').textContent = 'You built your ' + name + '!';
+  $('dancers').innerHTML = '<div class="dancer '+state.builder+' dancing"><div class="spin"><div class="inner">'+charSVG(state.builder, state.color)+'</div></div></div>';
+  var colors = ['#ff5fa2','#ffd84d','#3d7cf0','#22b07d','#ff8a3d','#9b5de5'], c = '';
+  for(var i=0;i<70;i++){
+    c += '<span style="left:'+rnd(0,100)+'%;background:'+colors[i%colors.length]+';animation-duration:'+(2.5+Math.random()*3).toFixed(2)+'s;animation-delay:-'+(Math.random()*5).toFixed(2)+'s;transform:rotate('+rnd(0,180)+'deg)"></span>';
+  }
+  $('confetti').innerHTML = c;
+  $('party').classList.remove('hidden');
+  state.partyTimer = setInterval(function(){ if(state.sound) [784,988,1175].forEach(function(f,i){ tone(f,.12,i*.1,'triangle',.06); }); }, 2200);
+}
+function closeParty(){ clearInterval(state.partyTimer); $('party').classList.add('hidden'); $('dancers').innerHTML = ''; $('confetti').innerHTML = ''; }
+
+/* ---------- flow ---------- */
+function startRound(){
+  state.step = 0; state.seen = {};
+  $('game').className = state.range === 10 ? 'r10' : 'r20';
+  renderBuild(); renderSound(); nextProblem();
+}
+function goHome(){ clearTimers(); closeParty(); $('game').classList.add('hidden'); $('start').classList.remove('hidden'); renderStart(); window.scrollTo(0,0); }
+$('goBtn').addEventListener('click', function(){ audio(); $('start').classList.add('hidden'); $('game').classList.remove('hidden'); startRound(); window.scrollTo(0,0); });
+$('homeBtn').addEventListener('click', goHome);
+$('home2Btn').addEventListener('click', goHome);
+$('againBtn').addEventListener('click', function(){ closeParty(); startRound(); });
+
+renderStart();
+})();
+</script>
+</body>
+</html>

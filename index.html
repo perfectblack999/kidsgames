@@ -39,14 +39,16 @@
   .castle .art{background:linear-gradient(180deg,#ffd6ec,#e9d5ff)}
   .trucks .art{background:linear-gradient(180deg,#fff1b8,#ffd08a)}
   .blend .art{background:linear-gradient(180deg,#bfe7ff,#d7f3e3)}
+  .math .art{background:linear-gradient(180deg,#ffe1f0,#dcecff)}
   .name{font-size:clamp(26px,5vw,34px);font-weight:700;line-height:1.1;text-align:center}
   .who{margin-top:6px;font-size:18px;font-weight:600;padding:4px 14px;border-radius:999px}
   .castle .who{background:#ffe0f0;color:#b0307a}
   .trucks .who{background:#ffe7b3;color:#a35a00}
   .blend .who{background:#d6f0f5;color:#0f4c5c}
+  .math .who{background:#e3ecff;color:#2b4fb3}
   .play{margin-top:14px;display:inline-flex;align-items:center;gap:10px;font-size:24px;font-weight:700;color:#fff;
         padding:10px 28px;border-radius:999px;border:4px solid var(--ink)}
-  .castle .play{background:#ff5fa2}.trucks .play{background:#ff8a00}.blend .play{background:#ff6b4a}
+  .castle .play{background:#ff5fa2}.trucks .play{background:#ff8a00}.blend .play{background:#ff6b4a}.math .play{background:#3d7cf0}
   .play svg{width:22px;height:22px}
   .soon{opacity:.55;pointer-events:none}
   .soon .art{background:#eef2f7}
@@ -113,6 +115,23 @@
     </div>
     <div class="name">Blend Builders</div>
     <div class="who">Letter blends</div>
+    <span class="play"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fff"/></svg>Play</span>
+  </a>
+
+  <a class="game math" href="count-and-build/" aria-label="Play Count and Build">
+    <div class="art">
+      <svg viewBox="0 0 240 150" aria-hidden="true">
+        <rect x="16" y="34" width="86" height="40" rx="8" fill="#fff" stroke="#22223b" stroke-width="4"/>
+        <circle cx="32" cy="54" r="9" fill="#3d7cf0"/><circle cx="54" cy="54" r="9" fill="#3d7cf0"/><circle cx="76" cy="54" r="9" fill="#3d7cf0"/>
+        <text x="122" y="66" text-anchor="middle" font-family="Fredoka,sans-serif" font-weight="700" font-size="34" fill="#22223b">+</text>
+        <rect x="142" y="34" width="64" height="40" rx="8" fill="#fff" stroke="#22223b" stroke-width="4"/>
+        <circle cx="160" cy="54" r="9" fill="#ff8a3d"/><circle cx="184" cy="54" r="9" fill="#ff8a3d"/>
+        <text x="98" y="126" text-anchor="middle" font-family="Fredoka,sans-serif" font-weight="700" font-size="40" fill="#22223b">=</text>
+        <text x="146" y="128" text-anchor="middle" font-family="Fredoka,sans-serif" font-weight="700" font-size="46" fill="#22b07d" stroke="#22223b" stroke-width="2">5</text>
+      </svg>
+    </div>
+    <div class="name">Count &amp; Build</div>
+    <div class="who">Adding &amp; take away</div>
     <span class="play"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fff"/></svg>Play</span>
   </a>
 
