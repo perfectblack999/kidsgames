@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Shark Coloring</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: playful, loud, simple for a 4 year old; almost no reading needed
+   IDEA: a coloring book page floating above a shark tank
+   PICTURE: the coloring page itself, with a sea strip where the shark hunts the buddy
+   COLOUR and TYPE: ocean blue sea, sunny yellow buttons, coral for danger; Baloo 2
+   LAYOUT: sea strip on top, palette left, page center, tools right; stacks in portrait */
+:root{color-scheme:light dark;--bg:light-dark(#d9f1ff,#0b2236);--ink:light-dark(#10324a,#e6f4ff);--sun:#ffc93c;--coral:#ff5d5d;--sea1:#3fb5e8;--sea2:#0b6fa8;--card:light-dark(#ffffff,#16354f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:600 18px/1.3 "Baloo 2",system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none}
+button{font:inherit;color:inherit;cursor:pointer;border:0}
+.screen{position:fixed;inset:0;display:none}.screen.on{display:flex}
+h1,h2{margin:0;line-height:1.05;font-weight:800;text-wrap:balance}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#start{flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:20px;overflow:auto;background:linear-gradient(180deg,var(--bg) 0 55%,var(--sea1) 55% 100%)}
+.allgames{position:absolute;left:14px;top:14px;background:var(--card);color:var(--ink);text-decoration:none;font-weight:800;font-size:18px;padding:10px 18px;border-radius:16px;box-shadow:0 4px 0 rgba(0,0,0,.15)}
+@media (max-width:600px){.allgames{position:static}}
+#start h1{font-size:clamp(34px,6vw,56px);text-align:center}
+.lbl{font-size:22px;text-align:center}
+.row{display:flex;flex-wrap:wrap;gap:14px;justify-content:center}
+.pick{background:var(--card);border-radius:22px;padding:8px;width:118px;height:110px;box-shadow:0 5px 0 rgba(0,0,0,.15);border:5px solid transparent}
+.pick.sel{border-color:var(--sun);transform:translateY(-3px)}
+.pick svg{width:100%;height:100%}
+.lvl{background:var(--card);border-radius:20px;padding:10px 26px;font-size:24px;box-shadow:0 5px 0 rgba(0,0,0,.15);border:5px solid transparent;min-height:64px}
+.lvl.sel{border-color:var(--sun)}
+.big{background:var(--sun);color:#3a2a00;border-radius:999px;padding:12px 44px;font-size:30px;font-weight:800;box-shadow:0 6px 0 #c9971a;min-height:64px}
+.big:active{transform:translateY(4px);box-shadow:0 2px 0 #c9971a}
+</style>
+<section id="start" class="screen on">
+  <a class="allgames" href="../">All games</a>
+  <h1>Color Inside the Lines<br>and Beat the Shark!</h1>
+  <div class="lbl">Pick your buddy</div>
+  <div class="row" id="buddies"></div>
+  <div class="lbl">How hard?</div>
+  <div class="row">
+    <button class="lvl" data-l="8">Easy</button>
+    <button class="lvl" data-l="5">Tricky</button>
+  </div>
+  <button class="big" id="go">Play</button>
+</section>
+
+<style>
+#pics{flex-direction:column;padding:16px;gap:14px;overflow:auto}
+#pics header{display:flex;align-items:center;gap:14px}
+#pics h2{font-size:clamp(28px,4vw,40px)}
+.back{background:var(--card);border-radius:18px;width:64px;height:64px;font-size:30px;box-shadow:0 4px 0 rgba(0,0,0,.15);flex:none}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:16px}
+.tile{position:relative;background:#fff;border-radius:22px;aspect-ratio:1;padding:10px;box-shadow:0 6px 0 rgba(0,0,0,.15)}
+.tile svg{width:100%;height:100%}
+.tile .done{position:absolute;top:6px;right:6px;width:42px;height:42px}
+</style>
+<section id="pics" class="screen">
+  <header><button class="back" id="toStart" aria-label="Back">&#8592;</button><h2>Pick a picture</h2></header>
+  <div id="grid"></div>
+</section>
+
+<style>
+#play{flex-direction:column}
+#sea{position:relative;height:118px;flex:none;overflow:hidden;background:linear-gradient(180deg,var(--sea1),var(--sea2))}
+#sea .wave{position:absolute;left:0;right:0;top:0;height:22px}
+#shark{position:absolute;bottom:10px;width:150px;height:80px;left:10px;transition:left .7s cubic-bezier(.3,1.4,.5,1)}
+#shark svg{width:100%;height:100%;animation:swim 1.6s ease-in-out infinite}
+#buddy{position:absolute;right:20px;bottom:6px;width:100px;height:90px;animation:bob 2s ease-in-out infinite}
+#buddy svg{width:100%;height:100%}
+@keyframes swim{50%{transform:translateY(-5px) rotate(-2deg)}}
+@keyframes bob{50%{transform:translateY(-6px)}}
+#sea.danger{background:linear-gradient(180deg,#58a9d6,#7b3b5a)}
+#buddy.scared{animation:shake .25s linear infinite}
+@keyframes shake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+#buddy.gone{transition:transform .5s,opacity .5s;transform:scale(.2) translateY(30px);opacity:0}
+#shark.chomp svg{animation:chomp .18s linear 4}
+@keyframes chomp{50%{transform:scale(1.12,.86)}}
+#buddy.party{animation:party .5s ease-in-out infinite}
+@keyframes party{0%,100%{transform:translateY(0) rotate(0)}25%{transform:translateY(-22px) rotate(-12deg)}75%{transform:translateY(-22px) rotate(12deg)}}
+#main{flex:1;display:flex;align-items:center;justify-content:center;gap:16px;padding:12px;min-height:0}
+#palette{display:grid;grid-template-columns:repeat(2,60px);gap:10px;flex:none}
+.sw{width:60px;height:60px;border-radius:50%;border:4px solid #fff;box-shadow:0 3px 0 rgba(0,0,0,.2)}
+.sw.sel{outline:5px solid var(--ink);outline-offset:2px}
+#board{position:relative;background:#fff;border-radius:24px;box-shadow:0 8px 0 rgba(0,0,0,.12);flex:none;touch-action:none;overflow:hidden}
+#board canvas{position:absolute;inset:0;width:100%;height:100%}
+#board.ouch{animation:ouch .35s}
+@keyframes ouch{0%,100%{box-shadow:0 0 0 0 var(--coral)}30%{box-shadow:0 0 0 12px var(--coral);transform:translateX(-6px)}60%{transform:translateX(6px)}}
+#side{display:flex;flex-direction:column;gap:12px;align-items:center;flex:none}
+.tool{background:var(--card);border-radius:18px;width:72px;height:72px;box-shadow:0 4px 0 rgba(0,0,0,.15);display:grid;place-items:center}
+.tool svg{width:38px;height:38px}
+#meter{width:30px;height:180px;background:var(--card);border-radius:20px;position:relative;overflow:hidden;box-shadow:inset 0 0 0 3px rgba(0,0,0,.1)}
+#fill{position:absolute;left:0;right:0;bottom:0;height:0;background:linear-gradient(0deg,#5ad06b,#ffd23c);transition:height .4s}
+@media (orientation:portrait){
+  #main{flex-direction:column}
+  #palette{grid-template-columns:repeat(6,52px)}
+  .sw{width:52px;height:52px}
+  #side{flex-direction:row}
+  #meter{width:160px;height:30px}
+  #fill{top:0;right:auto;height:100%!important;width:var(--w,0)}
+}
+</style>
+<section id="play" class="screen">
+  <div id="sea">
+    <svg class="wave" viewBox="0 0 400 22" preserveAspectRatio="none"><path d="M0 0H400V10Q375 20 350 10T300 10T250 10T200 10T150 10T100 10T50 10T0 10Z" fill="var(--bg)"/></svg>
+    <div id="shark"></div>
+    <div id="buddy"></div>
+  </div>
+  <div id="main">
+    <div id="palette"></div>
+    <div id="board"><canvas id="paint"></canvas><canvas id="lines"></canvas></div>
+    <div id="side">
+      <button class="tool" id="toPics" aria-label="Pictures"><svg viewBox="0 0 40 40"><rect x="4" y="4" width="14" height="14" rx="3" fill="#3fb5e8"/><rect x="22" y="4" width="14" height="14" rx="3" fill="#ffc93c"/><rect x="4" y="22" width="14" height="14" rx="3" fill="#ff5d5d"/><rect x="22" y="22" width="14" height="14" rx="3" fill="#5ad06b"/></svg></button>
+      <div id="meter" aria-label="How much is colored"><div id="fill"></div></div>
+      <button class="tool" id="clear" aria-label="Start over"><svg viewBox="0 0 40 40"><path d="M20 6a14 14 0 1 1-13 9" fill="none" stroke="#ff5d5d" stroke-width="5" stroke-linecap="round"/><path d="M3 9l5 8 8-5z" fill="#ff5d5d"/></svg></button>
+      <button class="tool" id="mute" aria-label="Sound"></button>
+    </div>
+  </div>
+</section>
+
+<style>
+#over{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(5,30,50,.55);z-index:5}
+#over.on{display:flex}
+#card{background:var(--card);border-radius:30px;padding:26px 30px;text-align:center;display:flex;flex-direction:column;gap:16px;align-items:center;max-width:92vw;box-shadow:0 10px 0 rgba(0,0,0,.2)}
+#card h2{font-size:clamp(34px,6vw,52px)}
+#card .pic{width:180px;height:140px}
+#card .row .big{font-size:24px;padding:10px 28px}
+.big.alt{background:#3fb5e8;color:#fff;box-shadow:0 6px 0 #1f7fae}
+.conf{position:fixed;top:-20px;width:14px;height:20px;border-radius:3px;z-index:6;animation:fall linear forwards;pointer-events:none}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+</style>
+<div id="over"><div id="card"></div></div>
+
+<script>
+{
+const S=600,RES=900,K=RES/S;
+const $=id=>document.getElementById(id);
+
+/* ---------- shape helpers (600x600 design space) ---------- */
+const poly=p=>'M'+p.map(q=>q[0].toFixed(1)+' '+q[1].toFixed(1)).join(' L')+' Z';
+const oval=(cx,cy,rx,ry,rot=0,n=60)=>{const p=[];for(let i=0;i<n;i++){const a=i/n*Math.PI*2,x=Math.cos(a)*rx,y=Math.sin(a)*ry;p.push([cx+x*Math.cos(rot)-y*Math.sin(rot),cy+x*Math.sin(rot)+y*Math.cos(rot)])}return poly(p)};
+const circ=(cx,cy,r)=>oval(cx,cy,r,r);
+const star=(cx,cy,R,r,n)=>{const p=[];for(let i=0;i<n*2;i++){const a=-Math.PI/2+i*Math.PI/n,d=i%2?r:R;p.push([cx+Math.cos(a)*d,cy+Math.sin(a)*d])}return poly(p)};
+const rays=(cx,cy,r1,r2,n,w)=>{const o=[];for(let i=0;i<n;i++){const a=i/n*Math.PI*2;o.push(poly([[cx+Math.cos(a-w)*r1,cy+Math.sin(a-w)*r1],[cx+Math.cos(a)*r2,cy+Math.sin(a)*r2],[cx+Math.cos(a+w)*r1,cy+Math.sin(a+w)*r1]]))}return o};
+
+/* each picture: paths are the lines to stay inside; dots are drawn but do not count as lines */
+const PICS=[
+ {id:'circle',p:[circ(300,300,215)]},
+ {id:'square',p:[poly([[105,105],[495,105],[495,495],[105,495]])]},
+ {id:'triangle',p:[poly([[300,75],[535,505],[65,505]])]},
+ {id:'heart',p:['M300 525 C110 395 45 285 92 185 C138 92 262 92 300 196 C338 92 462 92 508 185 C555 285 490 395 300 525 Z']},
+ {id:'star',p:[star(300,318,250,112,5)]},
+ {id:'fish',p:['M95 300 C160 165 380 160 455 300 C380 440 160 435 95 300 Z',poly([[445,300],[550,205],[530,300],[550,395]]),'M300 175 C320 120 370 120 395 205 Z'],dots:[[190,280,14]]},
+ {id:'sun',p:[circ(300,300,125),...rays(300,300,145,265,8,.2)]},
+ {id:'house',p:[poly([[100,280],[300,95],[500,280]]),poly([[145,280],[455,280],[455,510],[145,510]]),poly([[262,380],[338,380],[338,510],[262,510]]),poly([[175,315],[240,315],[240,375],[175,375]]),poly([[360,315],[425,315],[425,375],[360,375]])]},
+ {id:'icecream',p:[poly([[205,300],[395,300],[300,545]]),circ(300,225,115),circ(300,92,26)]},
+ {id:'car',p:['M70 400 L70 320 Q70 295 98 295 L170 295 L225 210 L385 210 L450 295 L505 295 Q532 295 532 322 L532 400 Z',poly([[240,228],[372,228],[422,295],[198,295]]),circ(170,405,52),circ(430,405,52)]},
+ {id:'butterfly',p:[oval(195,215,115,82,-.55),oval(405,215,115,82,.55),oval(210,385,85,62,.55),oval(390,385,85,62,-.55),oval(300,300,30,160)]},
+ {id:'flower',p:[...[0,1,2,3,4,5].map(i=>{const a=i*Math.PI/3;return oval(300+Math.cos(a)*105,225+Math.sin(a)*105,72,48,a)}),circ(300,225,58),poly([[280,330],[320,330],[320,555],[280,555]]),oval(375,455,65,30,-.5)]}
+];
+
+/* ---------- buddies and shark (SVG) ---------- */
+const raft='<rect x="10" y="66" width="80" height="12" rx="5" fill="#a0642e"/><rect x="10" y="66" width="80" height="4" rx="2" fill="#c98a4b"/><path d="M30 66v12M50 66v12M70 66v12" stroke="#7a4a1f" stroke-width="2"/>';
+const BUDDIES={
+ duck:'<ellipse cx="48" cy="54" rx="28" ry="16" fill="#ffd23c"/><path d="M34 50q12 12 26 0" fill="#f0b400"/><circle cx="66" cy="32" r="15" fill="#ffd23c"/><path d="M79 30l15 4-15 5z" fill="#ff8a1e"/><circle cx="70" cy="28" r="3" fill="#222"/>',
+ turtle:'<ellipse cx="22" cy="62" rx="8" ry="5" fill="#8fd07a"/><ellipse cx="72" cy="62" rx="8" ry="5" fill="#8fd07a"/><circle cx="84" cy="48" r="10" fill="#8fd07a"/><circle cx="87" cy="45" r="2.5" fill="#222"/><path d="M18 62Q48 10 78 62Z" fill="#2f9e58"/><path d="M36 46l12-10 12 10-12 10z" fill="#5cc27b"/>',
+ frog:'<ellipse cx="50" cy="52" rx="32" ry="20" fill="#4cc25a"/><circle cx="35" cy="30" r="11" fill="#4cc25a"/><circle cx="65" cy="30" r="11" fill="#4cc25a"/><circle cx="35" cy="29" r="6" fill="#fff"/><circle cx="65" cy="29" r="6" fill="#fff"/><circle cx="36" cy="30" r="3" fill="#222"/><circle cx="66" cy="30" r="3" fill="#222"/><path d="M36 52q14 10 28 0" fill="none" stroke="#1d6b2a" stroke-width="3" stroke-linecap="round"/>',
+ kid:'<rect x="36" y="40" width="28" height="26" rx="8" fill="#ff5d5d"/><path d="M36 46l-12-10M64 46l12-10" stroke="#8a5a3c" stroke-width="7" stroke-linecap="round"/><circle cx="50" cy="26" r="15" fill="#8a5a3c"/><path d="M35 22q15-16 30 0q-15-8-30 0z" fill="#222"/><circle cx="45" cy="26" r="2.4" fill="#222"/><circle cx="55" cy="26" r="2.4" fill="#222"/><path d="M44 32q6 5 12 0" fill="none" stroke="#222" stroke-width="2" stroke-linecap="round"/>'
+};
+const buddySvg=k=>`<svg viewBox="0 0 100 82">${raft}${BUDDIES[k]}</svg>`;
+$('shark').innerHTML='<svg viewBox="0 0 170 90"><path d="M4 14L36 44L6 78L20 44Z" fill="#4f6f8f"/><path d="M80 26L98 2L112 24Z" fill="#4f6f8f"/><path d="M30 44C52 18 112 14 152 36C162 41 168 46 166 50C142 66 82 74 30 44Z" fill="#6b8fb2"/><path d="M62 56C92 66 132 62 162 52C132 72 88 72 62 56Z" fill="#eef3f7"/><path d="M128 55L160 51" stroke="#2a3d50" stroke-width="3" stroke-linecap="round"/><path d="M134 54l3 5 3-5.4zM143 53l3 5 3-5.6zM152 52l3 4.6 3-5z" fill="#fff"/><circle cx="136" cy="38" r="5" fill="#fff"/><circle cx="137" cy="38" r="3" fill="#1b2733"/><path d="M110 38v12M117 37v13" stroke="#4f6f8f" stroke-width="3" stroke-linecap="round"/></svg>';
+
+/* ---------- saved choices ---------- */
+let st={buddy:'duck',lives:8,done:{},mute:false};
+try{Object.assign(st,JSON.parse(localStorage.getItem('sharkColor.v1')||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem('sharkColor.v1',JSON.stringify(st))}catch(e){}};
+
+/* ---------- sound (Web Audio tones, no voice) ---------- */
+let ac=null;
+const audio=()=>{try{if(!ac)ac=new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume()}catch(e){}};
+const tone=(f,d,type='sine',v=.18,w=0)=>{if(st.mute||!ac)return;try{const t=ac.currentTime+w,o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d+.05)}catch(e){}};
+const sfx={
+ hit:()=>{tone(98,.22,'sawtooth',.14);tone(104,.26,'sawtooth',.14,.26)},
+ chomp:()=>{[0,.2,.4,.6].forEach(w=>tone(70,.15,'square',.18,w))},
+ win:()=>{[523,659,784,1047,1319].forEach((f,i)=>tone(f,.25,'triangle',.18,i*.12))},
+ tap:()=>tone(660,.07,'triangle',.1)
+};
+const drawMute=()=>{$('mute').innerHTML=`<svg viewBox="0 0 40 40"><path d="M6 15h7l9-8v26l-9-8H6z" fill="#3fb5e8"/>${st.mute?'<path d="M27 14l10 12M37 14L27 26" stroke="#ff5d5d" stroke-width="4" stroke-linecap="round"/>':'<path d="M27 13q6 7 0 14M31 9q10 11 0 22" fill="none" stroke="#3fb5e8" stroke-width="3.5" stroke-linecap="round"/>'}</svg>`};
+
+/* ---------- screens ---------- */
+const show=id=>{document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id));if(id==='play')fit()};
+const thumb=(pic,stroke=14)=>`<svg viewBox="0 0 600 600">${pic.p.map(d=>`<path d="${d}" fill="#fff" stroke="#222" stroke-width="${stroke}" stroke-linejoin="round"/>`).join('')}${(pic.dots||[]).map(c=>`<circle cx="${c[0]}" cy="${c[1]}" r="${c[2]}" fill="#222"/>`).join('')}</svg>`;
+const goldStar='<svg class="done" viewBox="0 0 40 40"><path d="'+star(20,21,19,8,5)+'" fill="#ffc93c" stroke="#c9971a" stroke-width="2"/></svg>';
+
+function renderStart(){
+ $('buddies').innerHTML=Object.keys(BUDDIES).map(k=>`<button class="pick${st.buddy===k?' sel':''}" data-b="${k}" aria-label="${k}">${buddySvg(k)}</button>`).join('');
+ document.querySelectorAll('.lvl').forEach(b=>b.classList.toggle('sel',+b.dataset.l===st.lives));
+}
+function renderGrid(){
+ $('grid').innerHTML=PICS.map((p,i)=>`<button class="tile" data-i="${i}" aria-label="${p.id}">${thumb(p)}${st.done[p.id]?goldStar:''}</button>`).join('');
+}
+$('buddies').addEventListener('click',e=>{const b=e.target.closest('[data-b]');if(!b)return;audio();sfx.tap();st.buddy=b.dataset.b;save();renderStart()});
+document.querySelectorAll('.lvl').forEach(b=>b.addEventListener('click',()=>{audio();sfx.tap();st.lives=+b.dataset.l;save();renderStart()}));
+$('go').addEventListener('click',()=>{audio();sfx.tap();renderGrid();show('pics')});
+$('toStart').addEventListener('click',()=>show('start'));
+$('grid').addEventListener('click',e=>{const t=e.target.closest('[data-i]');if(!t)return;audio();sfx.tap();startPic(+t.dataset.i)});
+$('toPics').addEventListener('click',()=>{renderGrid();show('pics')});
+$('mute').addEventListener('click',()=>{st.mute=!st.mute;save();drawMute();audio();sfx.tap()});
+$('clear').addEventListener('click',()=>{audio();startPic(cur)});
+
+/* ---------- palette ---------- */
+const COLORS=['#ff3b3b','#ff8a1e','#ffd23c','#5ad06b','#1fa34a','#3fb5e8','#2e5bff','#9b5de5','#ff6fb5','#8a5a3c','#222222','rainbow'];
+let color=COLORS[0],hue=0;
+const renderPal=()=>{$('palette').innerHTML=COLORS.map(c=>`<button class="sw${c===color?' sel':''}" data-c="${c}" aria-label="color" style="background:${c==='rainbow'?'conic-gradient(red,orange,yellow,lime,cyan,blue,magenta,red)':c}"></button>`).join('')};
+$('palette').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;audio();sfx.tap();color=b.dataset.c;renderPal()});
+
+/* ---------- canvases ---------- */
+const paint=$('paint'),lines=$('lines'),pc=paint.getContext('2d'),lc=lines.getContext('2d');
+[paint,lines].forEach(c=>{c.width=RES;c.height=RES});
+const mk=()=>{const c=document.createElement('canvas');c.width=c.height=RES;return c};
+const maskC=mk(),inC=mk(),mc=maskC.getContext('2d'),ic=inC.getContext('2d');
+let lineA=null,samples=[],cur=0,hits=0,active=false,lw=14,brush=20;
+
+function startPic(i){
+ cur=i;const pic=PICS[i];
+ const easy=st.lives>=8;lw=easy?14:9;brush=easy?22:16;
+ hits=0;active=true;
+ const paths=pic.p.map(d=>new Path2D(d));
+ [pc,lc,mc,ic].forEach(c=>{c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,RES,RES);c.setTransform(K,0,0,K,0,0);c.lineJoin='round';c.lineCap='round'});
+ paths.forEach(p=>{ic.fillStyle='#000';ic.fill(p);mc.strokeStyle='#000';mc.lineWidth=lw;mc.stroke(p);lc.strokeStyle='#222';lc.lineWidth=lw;lc.stroke(p)});
+ (pic.dots||[]).forEach(c=>{lc.fillStyle='#222';lc.beginPath();lc.arc(c[0],c[1],c[2],0,7);lc.fill()});
+ lineA=mc.getImageData(0,0,RES,RES).data;
+ const inA=ic.getImageData(0,0,RES,RES).data;
+ samples=[];
+ for(let y=3;y<RES;y+=7)for(let x=3;x<RES;x+=7){const k=(y*RES+x)*4;if(inA[k+3]>128&&lineA[k+3]===0)samples.push(k)}
+ $('buddy').innerHTML=buddySvg(st.buddy);
+ $('buddy').className='';$('shark').className='';$('sea').classList.remove('danger');
+ moveShark();setFill(0);renderPal();drawMute();
+ $('over').classList.remove('on');
+ show('play');
+}
+
+function fit(){
+ const m=$('main'),pal=$('palette'),sd=$('side'),port=innerHeight>innerWidth;
+ const W=m.clientWidth-24,H=m.clientHeight-24;
+ const size=port?Math.min(W,H-pal.offsetHeight-sd.offsetHeight-32):Math.min(H,W-pal.offsetWidth-sd.offsetWidth-32);
+ const b=$('board');b.style.width=b.style.height=Math.max(200,Math.floor(size))+'px';
+}
+addEventListener('resize',fit);
+
+/* ---------- shark ---------- */
+function moveShark(){
+ const f=Math.min(1,hits/st.lives);
+ $('shark').style.left=`calc((100% - 230px) * ${f} + 10px)`;
+ $('sea').classList.toggle('danger',f>=.6);
+ $('buddy').classList.toggle('scared',f>=.6&&active);
+}
+
+/* ---------- drawing and line checks ---------- */
+let pid=null,last=null,onLine=false,lastHit=0,lastCheck=0;
+const pos=e=>{const r=lines.getBoundingClientRect();return{x:(e.clientX-r.left)*S/r.width,y:(e.clientY-r.top)*S/r.height}};
+const lineAt=(x,y)=>{const px=Math.round(x*K),py=Math.round(y*K);if(px<0||py<0||px>=RES||py>=RES)return false;return lineA[(py*RES+px)*4+3]>110};
+
+function check(x,y){
+ const on=lineAt(x,y),now=performance.now();
+ if(on&&!onLine&&now-lastHit>350){lastHit=now;ouch()}
+ onLine=on;
+}
+function stroke(a,b){
+ pc.strokeStyle=color==='rainbow'?`hsl(${hue=(hue+4)%360} 90% 55%)`:color;
+ pc.lineWidth=brush*2;pc.beginPath();pc.moveTo(a.x,a.y);pc.lineTo(b.x,b.y);pc.stroke();
+}
+function walk(a,b){
+ const d=Math.hypot(b.x-a.x,b.y-a.y),n=Math.max(1,Math.ceil(d/2));
+ for(let i=1;i<=n&&active;i++)check(a.x+(b.x-a.x)*i/n,a.y+(b.y-a.y)*i/n);
+}
+const board=$('board');
+board.addEventListener('pointerdown',e=>{
+ if(!active||pid!==null)return;audio();
+ pid=e.pointerId;try{board.setPointerCapture(pid)}catch(_){}
+ const p=pos(e);last=p;onLine=false;check(p.x,p.y);if(active)stroke(p,p);
+ e.preventDefault();
+});
+board.addEventListener('pointermove',e=>{
+ if(e.pointerId!==pid||!active)return;
+ const evs=e.getCoalescedEvents?e.getCoalescedEvents():[e];
+ for(const ev of (evs.length?evs:[e])){const p=pos(ev);walk(last,p);if(!active)break;stroke(last,p);last=p}
+ const now=performance.now();if(now-lastCheck>500){lastCheck=now;measure()}
+ e.preventDefault();
+});
+const up=e=>{if(e.pointerId!==pid)return;pid=null;last=null;onLine=false;if(active)measure()};
+board.addEventListener('pointerup',up);board.addEventListener('pointercancel',up);
+
+function setFill(f){const pct=Math.round(f*100)+'%';$('fill').style.height=pct;$('fill').style.setProperty('--w',pct)}
+function measure(){
+ if(!samples.length)return;
+ const d=pc.getImageData(0,0,RES,RES).data;let c=0;
+ for(const k of samples)if(d[k+3]>0)c++;
+ const f=c/samples.length,goal=.8;
+ setFill(Math.min(1,f/goal));
+ if(f>=goal&&active)win();
+}
+
+function ouch(){
+ hits++;sfx.hit();
+ board.classList.remove('ouch');void board.offsetWidth;board.classList.add('ouch');
+ moveShark();
+ if(hits>=st.lives)lose();
+}
+
+/* ---------- end states ---------- */
+function lose(){
+ active=false;pid=null;
+ setTimeout(()=>{$('shark').classList.add('chomp');$('buddy').className='gone';sfx.chomp()},650);
+ setTimeout(()=>card('Oh no! The shark got you!',$('shark').innerHTML,[['Try again','retry',''],['New picture','pics','alt']]),1700);
+}
+function win(){
+ active=false;pid=null;sfx.win();
+ st.done[PICS[cur].id]=1;save();
+ $('buddy').className='party';$('sea').classList.remove('danger');
+ confetti();
+ setTimeout(()=>card('You did it!',buddySvg(st.buddy),[['Next picture','next',''],['Pictures','pics','alt']]),1200);
+}
+function card(title,svg,btns){
+ $('card').innerHTML=`<div class="pic">${svg}</div><h2>${title}</h2><div class="row">${btns.map(b=>`<button class="big ${b[2]}" data-a="${b[1]}">${b[0]}</button>`).join('')}</div>`;
+ $('over').classList.add('on');
+}
+$('card').addEventListener('click',e=>{
+ const a=e.target.closest('[data-a]');if(!a)return;audio();sfx.tap();
+ $('over').classList.remove('on');
+ if(a.dataset.a==='retry')startPic(cur);
+ else if(a.dataset.a==='next')startPic((cur+1)%PICS.length);
+ else{renderGrid();show('pics')}
+});
+function confetti(){
+ const cols=['#ff3b3b','#ffd23c','#5ad06b','#3fb5e8','#9b5de5','#ff6fb5'];
+ for(let i=0;i<60;i++){const d=document.createElement('div');d.className='conf';d.style.left=Math.random()*100+'vw';d.style.background=cols[i%cols.length];d.style.animationDuration=(1.6+Math.random()*1.8)+'s';d.style.animationDelay=Math.random()*.6+'s';document.body.appendChild(d);setTimeout(()=>d.remove(),4200)}
+}
+
+renderStart();drawMute();
+}
+</script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('../sw.js',{scope:'../'}).catch(function(){})</script>
+</body>
+</html>

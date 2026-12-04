@@ -44,6 +44,7 @@
   .memory .art{background:linear-gradient(180deg,#e8e0ff,#d9ecff)}
   .sort .art{background:linear-gradient(180deg,#fff1cc,#dff5e6)}
   .pattern .art{background:linear-gradient(180deg,#cdeeff 0%,#e9f8ff 62%,#c6ebb3 62%)}
+  .shark .art{background:linear-gradient(180deg,#bfe9ff 0 52%,#3fb5e8 52% 100%)}
   .name{font-size:clamp(26px,5vw,34px);font-weight:700;line-height:1.1;text-align:center}
   .who{margin-top:6px;font-size:18px;font-weight:600;padding:4px 14px;border-radius:999px}
   .castle .who{background:#ffe0f0;color:#b0307a}
@@ -54,9 +55,10 @@
   .memory .who{background:#ece6ff;color:#5638c9}
   .sort .who{background:#ffe9cc;color:#a35a00}
   .pattern .who{background:#ffe0e0;color:#b32d36}
+  .shark .who{background:#d6efff;color:#0b5f8f}
   .play{margin-top:14px;display:inline-flex;align-items:center;gap:10px;font-size:24px;font-weight:700;color:#fff;
         padding:10px 28px;border-radius:999px;border:4px solid var(--ink)}
-  .castle .play{background:#ff5fa2}.trucks .play{background:#ff8a00}.blend .play{background:#ff6b4a}.math .play{background:#3d7cf0}.dino .play{background:#2fa84f}.memory .play{background:#7c5cff}.sort .play{background:#ff8a00}.pattern .play{background:#e5484d}
+  .castle .play{background:#ff5fa2}.trucks .play{background:#ff8a00}.blend .play{background:#ff6b4a}.math .play{background:#3d7cf0}.dino .play{background:#2fa84f}.memory .play{background:#7c5cff}.sort .play{background:#ff8a00}.pattern .play{background:#e5484d}.shark .play{background:#0b8fd6}
   .play svg{width:22px;height:22px}
   .soon{opacity:.55;pointer-events:none}
   .soon .art{background:#eef2f7}
@@ -242,6 +244,27 @@
     </div>
     <div class="name">Pattern Train</div>
     <div class="who">Patterns</div>
+  <a class="game shark" href="shark-coloring/" aria-label="Play Shark Coloring">
+    <div class="art">
+      <svg viewBox="0 0 240 150" aria-hidden="true">
+        <path d="M150 14 L196 14 L196 60 L150 60 Z" fill="#fff" stroke="#22223b" stroke-width="5" stroke-linejoin="round"/>
+        <path d="M152 16 L194 16 L194 40 L152 40 Z" fill="#ffd23c"/>
+        <path d="M150 14 L196 14 L196 60 L150 60 Z" fill="none" stroke="#22223b" stroke-width="5" stroke-linejoin="round"/>
+        <g transform="translate(14 76) scale(.8)">
+          <path d="M4 14L36 44L6 78L20 44Z" fill="#4f6f8f"/><path d="M80 26L98 2L112 24Z" fill="#4f6f8f"/>
+          <path d="M30 44C52 18 112 14 152 36C162 41 168 46 166 50C142 66 82 74 30 44Z" fill="#6b8fb2" stroke="#22223b" stroke-width="3"/>
+          <path d="M62 56C92 66 132 62 162 52C132 72 88 72 62 56Z" fill="#eef3f7"/>
+          <path d="M134 54l3 5 3-5.4zM143 53l3 5 3-5.6zM152 52l3 4.6 3-5z" fill="#fff"/>
+          <circle cx="136" cy="38" r="5" fill="#fff"/><circle cx="137" cy="38" r="3" fill="#1b2733"/>
+        </g>
+        <rect x="176" y="118" width="54" height="10" rx="4" fill="#a0642e" stroke="#22223b" stroke-width="3"/>
+        <ellipse cx="202" cy="108" rx="18" ry="11" fill="#ffd23c" stroke="#22223b" stroke-width="3"/>
+        <circle cx="214" cy="92" r="10" fill="#ffd23c" stroke="#22223b" stroke-width="3"/>
+        <path d="M223 90l10 3-10 4z" fill="#ff8a1e"/><circle cx="216" cy="89" r="2" fill="#22223b"/>
+      </svg>
+    </div>
+    <div class="name">Shark Coloring</div>
+    <div class="who">Stay in the lines</div>
     <span class="play"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fff"/></svg>Play</span>
   </a>
 
