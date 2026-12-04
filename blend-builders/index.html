@@ -127,7 +127,7 @@ h1,h2,h3{margin:0;line-height:1.05;text-wrap:balance}
  <a class="allg" href="../">All games</a>
  <h1>Blend Builders</h1>
  <p class="sub">Listen to the sound, tap the letters, and build something great.</p>
- <div class="row"><h2>Who is playing?</h2><div class="kids" id="kids"></div></div>
+ <div class="row"><h2>Who is playing?</h2><div class="kids" id="kids"></div><button id="editNames" style="margin-top:10px;border:0;background:none;color:var(--soft);font:inherit;font-size:15px;text-decoration:underline;padding:6px 0">Change names</button></div>
  <div class="row"><h2>Pick a level</h2><div class="lvls" id="lvls"></div></div>
  <div class="row"><h2>What do you want to build?</h2>
   <div class="builds">
@@ -179,12 +179,25 @@ const LVNAME=[['Short words','cat'],['Letter teams','sh'],['Blend words','frog']
 const PRAISE=['Yes!','You got it!','Great blending!','Super!','Nice listening!'];
 
 /* save data */
-const KIDS=[{n:'Amarachi',c:'#e85d9c'},{n:'Ikenna',c:'#2a7de1'}];
-let save={Amarachi:{lv:1,stars:0},Ikenna:{lv:1,stars:0}};
-try{const d=JSON.parse(localStorage.getItem('blend-builders')||'{}');for(const k in d)if(save[k])Object.assign(save[k],d[k])}catch(e){}
 const store=()=>{try{localStorage.setItem('blend-builders',JSON.stringify(save))}catch(e){}};
-let kid='Amarachi';try{kid=localStorage.getItem('blend-builders-kid')||kid}catch(e){}
-if(!save[kid])kid='Amarachi';
+const blank=()=>({lv:1,stars:0});
+/* players: names live only on this device, shared by every game; nothing personal in the code */
+const PK='kidsgames-players';
+const KIDS=[{n:'Player 1',c:'#e85d9c'},{n:'Player 2',c:'#2a7de1'}];
+try{const p=JSON.parse(localStorage.getItem(PK)||'null');if(Array.isArray(p))p.forEach((x,i)=>{if(KIDS[i]&&x&&x.n)KIDS[i].n=String(x.n).slice(0,20)})}catch(e){}
+const savePlayers=()=>{try{localStorage.setItem(PK,JSON.stringify(KIDS))}catch(e){}};
+const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const nm=()=>KIDS[+kid.slice(1)].n;
+let save={p0:blank(),p1:blank()};
+let kid='p0',oldKid=null;try{kid=localStorage.getItem('blend-builders-kid')||kid}catch(e){}
+try{const d=JSON.parse(localStorage.getItem('blend-builders')||'{}');
+ /* older saves were keyed by player name: move them to slots and keep the names on this device */
+ const old=Object.keys(d).filter(k=>!/^p\d$/.test(k)).slice(0,2);
+ if(old.length){let had=false;try{had=!!localStorage.getItem(PK)}catch(e){}if(!had){old.forEach((k,i)=>KIDS[i].n=k);savePlayers()}
+  old.forEach((k,i)=>{if(!d['p'+i])d['p'+i]=d[k];if(k===kid)oldKid='p'+i;delete d[k]})}
+ for(const k in d)if(save[k])Object.assign(save[k],d[k])}catch(e){}
+if(oldKid)kid=oldKid;
+if(!save[kid])kid='p0';
 
 /* voice */
 const hasTTS='speechSynthesis' in window;let voice=null,tok=0;
@@ -288,10 +301,13 @@ const MODES={car:{parts:Object.keys(CAR),opts:CAR,title:CARTITLE,focus:CARFOCUS,
 
 /* home */
 function renderHome(){
- $('#kids').innerHTML=KIDS.map(x=>`<button class="kid${x.n===kid?' on':''}" data-k="${x.n}"><span class="av" style="background:${x.c}">${x.n[0]}</span><span>${x.n}<small>${save[x.n].stars} stars</small></span></button>`).join('');
+ $('#kids').innerHTML=KIDS.map((x,i)=>`<button class="kid${'p'+i===kid?' on':''}" data-k="p${i}"><span class="av" style="background:${x.c}">${esc(x.n[0])}</span><span>${esc(x.n)}<small>${save['p'+i].stars} stars</small></span></button>`).join('');
  $('#lvls').innerHTML=LVNAME.map(([n,ex],i)=>`<button class="lvl${save[kid].lv===i?' on':''}" data-l="${i}"><b>${ex}</b>${n}</button>`).join('');
 }
-$('#kids').addEventListener('click',e=>{const b=e.target.closest('.kid');if(!b)return;kid=b.dataset.k;try{localStorage.setItem('blend-builders-kid',kid)}catch(_){}renderHome();say([['n_'+kid,kid]])});
+$('#kids').addEventListener('click',e=>{const b=e.target.closest('.kid');if(!b)return;kid=b.dataset.k;try{localStorage.setItem('blend-builders-kid',kid)}catch(_){}renderHome();say([['_name',nm()]])});
+$('#editNames').addEventListener('click',()=>{const el=$('#kids'),b=$('#editNames');
+ if(el.dataset.ed){el.querySelectorAll('input').forEach(i=>{const v=i.value.trim();if(v)KIDS[+i.dataset.i].n=v.slice(0,20)});savePlayers();delete el.dataset.ed;b.textContent='Change names';renderHome()}
+ else{el.dataset.ed='1';el.innerHTML=KIDS.map((x,i)=>`<input data-i="${i}" value="${esc(x.n)}" maxlength="20" aria-label="Player ${i+1} name" style="font:inherit;font-size:20px;padding:12px 16px;border-radius:16px;border:2px solid var(--edge);width:200px;max-width:100%">`).join('');b.textContent='Save names';el.querySelector('input').focus()}});
 $('#lvls').addEventListener('click',e=>{const b=e.target.closest('.lvl');if(!b)return;save[kid].lv=+b.dataset.l;store();renderHome()});
 $('#goCar').insertAdjacentHTML('afterbegin',carSVG({body:0,wheels:2,windows:0,lights:0,decals:0,spoiler:0,exhaust:1,topper:0},'-20 20 440 230'));
 $('#goGirl').insertAdjacentHTML('afterbegin',girlSVG({hair:0,top:2,bottom:0,shoes:0,head:1,jewel:2,bag:1,extra:2},'0 0 300 380'));
@@ -301,7 +317,7 @@ let mode='car',sel={},step=0,queue=[],cur=null,misses=0,lock=false;
 const M=()=>MODES[mode];
 function drawStage(fresh){const st=$('#stage');st.className='stage '+mode;st.innerHTML=M().draw(sel,undefined,fresh)}
 function drawDots(){$('#dots').innerHTML=M().parts.map((_,i)=>`<i class="${i<step?'f':''}"></i>`).join('')}
-function start(m){['praise0','praise1','praise2','praise3','praise4','built','great_'+kid].forEach(load);mode=m;sel={};step=0;queue=[];$('#home').hidden=true;$('#game').hidden=false;$('#done').hidden=true;$('#tray').hidden=true;editing=null;$('#round').hidden=false;$('#who').textContent=`${kid}  ·  ${LVNAME[save[kid].lv][0]}`;drawStage();drawDots();newRound()}
+function start(m){['praise0','praise1','praise2','praise3','praise4','built'].forEach(load);mode=m;sel={};step=0;queue=[];$('#home').hidden=true;$('#game').hidden=false;$('#done').hidden=true;$('#tray').hidden=true;editing=null;$('#round').hidden=false;$('#who').textContent=`${kid}  ·  ${LVNAME[save[kid].lv][0]}`;drawStage();drawDots();newRound()}
 function newRound(){
  const lv=save[kid].lv;if(!queue.length)queue=shuffle(LV[lv].slice());const it=queue.pop();
  if(lv===1){const sim=L2.filter(x=>x!==it&&(x[0][0]===it[0][0]||x[0][1]===it[0][1])),rest=L2.filter(x=>x!==it&&!sim.includes(x));cur={ans:it[0],word:it[1],snd:it[2],opts:shuffle([it[0],...[...shuffle(sim),...shuffle(rest)].slice(0,3).map(x=>x[0])])}}
@@ -339,7 +355,7 @@ function finish(){cur=null;const st=$('#stage');st.classList.add('done');mode===
  for(let i=0;i<40;i++){const c=document.createElement('div');c.className='cf';c.style.left=Math.random()*100+'%';c.style.background=one(['#ff6b4a','#ffd23f','#4cc26e','#2a7de1','#e85d9c']);c.style.animationDelay=Math.random()*.8+'s';st.appendChild(c)}
  setTimeout(()=>st.querySelectorAll('.cf').forEach(c=>c.remove()),3800);
  showDone();$('#doneTitle').textContent=mode==='car'?'Your car is ready!':'Her outfit is ready!';
- say([['built','You built it!'],['great_'+kid,`Great blending, ${kid}!`]]);$('#again').focus()}
+ say([['built','You built it!'],['praise2',`Great blending, ${nm()}!`]]);$('#again').focus()}
 $('#goCar').addEventListener('click',()=>start('car'));
 $('#goGirl').addEventListener('click',()=>start('girl'));
 $('#again').addEventListener('click',()=>start(mode));

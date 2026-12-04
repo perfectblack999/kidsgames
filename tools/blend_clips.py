@@ -6,7 +6,6 @@ html = open(f'{root}/index.html').read()
 L = {n: ast.literal_eval(re.search(rf'const {n}=(\[.*?\]);', html).group(1)) for n in ['L1', 'L2', 'L3']}
 P = lambda t: voice.ph(md, t)
 SND = {'sh':'ʃːː','ch':P('chuh'),'th':'θːː','wh':'wˈʌ','bl':'blˈʌ','cl':'klˈʌ','fl':'flˈʌ','gr':'ɡɹˈʌ','tr':'tɹˈʌ','st':'stˈʌ','sn':'snˈʌ','sw':'swˈʌ','dr':'dɹˈʌ','cr':'kɹˈʌ','pl':'plˈʌ','sp':'spˈʌ'}
-NAMES = {'Amarachi': 'ɑmˈɑɹɑtʃi', 'Ikenna': 'ikˈɛnɑ'}
 N, S = .9, .62
 J = []
 for b, w, _ in L['L2']:
@@ -22,7 +21,6 @@ for w in [x[0] for x in L['L1'] + L['L3']]:
 for i, t in enumerate(['Yes!', 'You got it!', 'Great blending!', 'Super!', 'Nice listening!']): J.append((f'praise{i}', P(t), N))
 TITLES = re.findall(r"(\w+):'(Pick [^']+)'", html)
 for key, t in TITLES: J.append((f't_{key}', P(t + '!'), N))
-for n, p in NAMES.items(): J += [(f'n_{n}', p + '!', N), (f'great_{n}', f"{P('Great blending,')} {p}!", N)]
 J += [('built', P('You built it!'), N), ('shuffle', P('Shuffle!'), N)]
 out = f'{root}/audio'; shutil.rmtree(out, ignore_errors=True)
 voice.render(md, out, J)

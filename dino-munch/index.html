@@ -104,7 +104,7 @@ h1,h2{margin:0;line-height:1.05}
  <a class="allg" href="../">All games</a>
  <h1>Dino Munch</h1>
  <p class="sub">Read each part of the word to help your dinosaur get to its snack.</p>
- <div class="row"><h2>Who is playing?</h2><div class="kids" id="kids"></div></div>
+ <div class="row"><h2>Who is playing?</h2><div class="kids" id="kids"></div><button id="editNames" style="margin-top:10px;border:0;background:none;color:var(--soft);font:inherit;font-size:15px;text-decoration:underline;padding:6px 0">Change names</button></div>
  <div class="row"><h2>Pick your dinosaur</h2><div class="dinos" id="dinos"></div></div>
  <div class="row"><h2>Pick a color</h2><div class="cols" id="cols"></div></div>
  <div class="row"><h2>Pick a level</h2><div class="lvls" id="lvls"></div></div>
@@ -180,15 +180,27 @@ const WORDS_PER_GAME=5;
 const PRAISE=['Yes!','Great job!','You read it!','Super!','Nice reading!'];
 
 /* save data */
-const KIDS=[{n:'Amarachi',c:'#e85d9c'},{n:'Ikenna',c:'#2a7de1'}];
 const COLORS=[['green','#4cc26e','#2a8a47'],['orange','#ff8a3d','#c75a12'],['blue','#3d9df0','#1f63a8'],['purple','#9b5de5','#5a2a91'],['pink','#ff5fa2','#b0307a'],['yellow','#ffd23f','#c79a00']];
 const DINOS=[['rex','T. rex'],['stego','Stegosaurus'],['trike','Triceratops'],['bronto','Brontosaurus']];
-const blank=()=>({lv:0,dino:'rex',col:'green',stars:0});
-let save={Amarachi:{...blank(),dino:'bronto',col:'pink'},Ikenna:blank()};
-try{const d=JSON.parse(localStorage.getItem('dino-munch')||'{}');for(const k in d)if(save[k])Object.assign(save[k],d[k])}catch(e){}
 const store=()=>{try{localStorage.setItem('dino-munch',JSON.stringify(save))}catch(e){}};
-let kid='Amarachi';try{kid=localStorage.getItem('dino-munch-kid')||kid}catch(e){}
-if(!save[kid])kid='Amarachi';
+const blank=()=>({lv:0,dino:'rex',col:'green',stars:0});
+/* players: names live only on this device, shared by every game; nothing personal in the code */
+const PK='kidsgames-players';
+const KIDS=[{n:'Player 1',c:'#e85d9c'},{n:'Player 2',c:'#2a7de1'}];
+try{const p=JSON.parse(localStorage.getItem(PK)||'null');if(Array.isArray(p))p.forEach((x,i)=>{if(KIDS[i]&&x&&x.n)KIDS[i].n=String(x.n).slice(0,20)})}catch(e){}
+const savePlayers=()=>{try{localStorage.setItem(PK,JSON.stringify(KIDS))}catch(e){}};
+const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const nm=()=>KIDS[+kid.slice(1)].n;
+let save={p0:blank(),p1:blank()};
+let kid='p0',oldKid=null;try{kid=localStorage.getItem('dino-munch-kid')||kid}catch(e){}
+try{const d=JSON.parse(localStorage.getItem('dino-munch')||'{}');
+ /* older saves were keyed by player name: move them to slots and keep the names on this device */
+ const old=Object.keys(d).filter(k=>!/^p\d$/.test(k)).slice(0,2);
+ if(old.length){let had=false;try{had=!!localStorage.getItem(PK)}catch(e){}if(!had){old.forEach((k,i)=>KIDS[i].n=k);savePlayers()}
+  old.forEach((k,i)=>{if(!d['p'+i])d['p'+i]=d[k];if(k===kid)oldKid='p'+i;delete d[k]})}
+ for(const k in d)if(save[k])Object.assign(save[k],d[k])}catch(e){}
+if(oldKid)kid=oldKid;
+if(!save[kid])kid='p0';
 const S=()=>save[kid];
 
 /* voice: recorded clips through Web Audio, device voice only as a fallback */
@@ -280,13 +292,16 @@ const FOODKEYS=Object.keys(FOODS);
 
 /* home */
 function renderHome(){
- $('#kids').innerHTML=KIDS.map(x=>`<button class="kid${x.n===kid?' on':''}" data-k="${x.n}"><span class="av" style="background:${x.c}">${x.n[0]}</span><span>${x.n}<small>${save[x.n].stars} snacks</small></span></button>`).join('');
+ $('#kids').innerHTML=KIDS.map((x,i)=>`<button class="kid${'p'+i===kid?' on':''}" data-k="p${i}"><span class="av" style="background:${x.c}">${esc(x.n[0])}</span><span>${esc(x.n)}<small>${save['p'+i].stars} snacks</small></span></button>`).join('');
  const [,c,d]=colorOf(S().col);
  $('#dinos').innerHTML=DINOS.map(([k,n])=>`<button class="dpick${S().dino===k?' on':''}" data-d="${k}">${svg('0 0 120 100',dinoSVG(k,c,d))}<span>${n}</span></button>`).join('');
  $('#cols').innerHTML=COLORS.map(([k,c])=>`<button class="col${S().col===k?' on':''}" data-c="${k}" style="background:${c}" aria-label="${k}"></button>`).join('');
  $('#lvls').innerHTML=LVNAME.map(([n,ex],i)=>`<button class="lvl${S().lv===i?' on':''}" data-l="${i}"><b>${ex}</b>${n}</button>`).join('');
 }
-$('#kids').addEventListener('click',e=>{const b=e.target.closest('.kid');if(!b)return;kid=b.dataset.k;try{localStorage.setItem('dino-munch-kid',kid)}catch(_){}renderHome();say([['n_'+kid,kid]])});
+$('#kids').addEventListener('click',e=>{const b=e.target.closest('.kid');if(!b)return;kid=b.dataset.k;try{localStorage.setItem('dino-munch-kid',kid)}catch(_){}renderHome();say([['_name',nm()]])});
+$('#editNames').addEventListener('click',()=>{const el=$('#kids'),b=$('#editNames');
+ if(el.dataset.ed){el.querySelectorAll('input').forEach(i=>{const v=i.value.trim();if(v)KIDS[+i.dataset.i].n=v.slice(0,20)});savePlayers();delete el.dataset.ed;b.textContent='Change names';renderHome()}
+ else{el.dataset.ed='1';el.innerHTML=KIDS.map((x,i)=>`<input data-i="${i}" value="${esc(x.n)}" maxlength="20" aria-label="Player ${i+1} name" style="font:inherit;font-size:20px;padding:12px 16px;border-radius:16px;border:2px solid var(--edge);width:200px;max-width:100%">`).join('');b.textContent='Save names';el.querySelector('input').focus()}});
 $('#dinos').addEventListener('click',e=>{const b=e.target.closest('.dpick');if(!b)return;S().dino=b.dataset.d;store();renderHome();boing();say([['d_'+b.dataset.d,DINOS.find(x=>x[0]===b.dataset.d)[1]]])});
 $('#cols').addEventListener('click',e=>{const b=e.target.closest('.col');if(!b)return;S().col=b.dataset.c;store();renderHome();say([['c_'+b.dataset.c,b.dataset.c]])});
 $('#lvls').addEventListener('click',e=>{const b=e.target.closest('.lvl');if(!b)return;S().lv=+b.dataset.l;store();renderHome()});
@@ -347,9 +362,9 @@ function drawParts(){
 }
 function start(){
  hush();queue=shuffle(LV[S().lv].slice()).slice(0,WORDS_PER_GAME);wi=0;
- ['read','try','yum','full','great_'+kid,...PRAISE.map((_,i)=>'praise'+i)].forEach(load);
+ ['read','try','yum','full',...PRAISE.map((_,i)=>'praise'+i)].forEach(load);
  $('#home').hidden=true;$('#game').hidden=false;$('#done').hidden=true;$('#round').hidden=false;
- $('#who').textContent=`${kid}  ·  ${LVNAME[S().lv][0]}`;
+ $('#who').textContent=`${nm()}  ·  ${LVNAME[S().lv][0]}`;
  $('#mic').hidden=!micOK;
  newWord(true)}
 function newWord(first){
@@ -388,7 +403,7 @@ function finish(){
  for(let i=0;i<40;i++){const c=document.createElement('div');c.className='cf';c.style.left=Math.random()*100+'%';c.style.background=one(['#ff6b4a','#ffd23f','#4cc26e','#2a7de1','#e85d9c']);c.style.animationDelay=Math.random()*.8+'s';st.appendChild(c)}
  setTimeout(()=>st.querySelectorAll('.cf').forEach(c=>c.remove()),3800);
  $('#round').hidden=true;$('#done').hidden=false;$('#doneTitle').textContent='Your dino is full! You win!';
- say([['full','Your dino is full! You win!'],['great_'+kid,`Great reading, ${kid}!`]]);cur=null;$('#again').focus()}
+ say([['full','Your dino is full! You win!'],['praise1',`Great reading, ${nm()}!`]]);cur=null;$('#again').focus()}
 $('#go').addEventListener('click',start);
 $('#again').addEventListener('click',start);
 const goHome=()=>{hush();cur=null;try{rec&&rec.abort()}catch(_){}$('#game').hidden=true;$('#home').hidden=false;renderHome()};
