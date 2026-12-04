@@ -12,7 +12,6 @@ def part(s):
     s, _, sp = s.partition('@')
     ph = (s[1:] if s.startswith('/') else P(s)) + ('' if s[-1] in '.!?' else '.')
     return ph, float(sp or 1.0)
-NAMES = {'Amarachi': 'ɑmˈɑɹɑtʃi', 'Ikenna': 'ikˈɛnɑ'}
 N = .9
 SAYW = {'hotdog': 'hot dog'}
 J = []
@@ -26,7 +25,6 @@ J += [('read', P('Read each part of the word. Say it out loud!'), N),
       ('full', P('Your dino is full! You win!'), N)]
 for k, t in [('rex', 'T. rex!'), ('stego', 'Stegosaurus!'), ('trike', 'Triceratops!'), ('bronto', 'Brontosaurus!')]: J.append((f'd_{k}', P(t), N))
 for c in ['green', 'orange', 'blue', 'purple', 'pink', 'yellow']: J.append((f'c_{c}', P(c.capitalize() + '!'), N))
-for n, p in NAMES.items(): J += [(f'n_{n}', p + '!', N), (f'great_{n}', f"{P('Great reading,')} {p}!", N)]
 out = f'{root}/audio'; shutil.rmtree(out, ignore_errors=True)
 voice.render(md, out, J)
 # blend clip: each part, a short gap, then the whole word after a longer gap

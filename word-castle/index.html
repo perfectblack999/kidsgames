@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Amarachi's Word Castle</title>
+<title>Word Castle</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
@@ -237,7 +237,7 @@ main{max-width:960px;margin:0 auto;padding:clamp(12px,2.5vw,28px) max(4vw,14px) 
     <div class="floaters" aria-hidden="true"><span style="left:6%;top:18%">a</span><span style="left:14%;top:58%;animation-delay:-2s">m</span><span style="right:8%;top:22%;animation-delay:-1s">s</span><span style="right:15%;top:60%;animation-delay:-3s">t</span><span style="left:26%;top:8%;animation-delay:-4s">o</span><span style="right:28%;top:6%;animation-delay:-5s">e</span></div>
     <div class="hello">
       <div class="plat"><div class="pup" data-pup></div></div>
-      <div class="bubble" id="helloTxt">Hi Amarachi! I'm Luna. Pick a game!</div>
+      <div class="bubble" id="helloTxt" role="button" tabindex="0" title="Tap to change your name">Hi! I'm Luna. Pick a game!</div>
     </div>
     <div class="prog"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#ico-star"/></svg><div class="bar"><i id="stkBar"></i></div><span id="stkTxt">0/18</span></div>
   </div>
@@ -306,7 +306,7 @@ const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const ROUND=5;
 
-const store={stars:0,stickers:0,h:330,mode:'names',n:2,peek:true,ms:{scratch:0,puzzle:0,build:0}};
+const store={name:'',stars:0,stickers:0,h:330,mode:'names',n:2,peek:true,ms:{scratch:0,puzzle:0,build:0}};
 try{const s=JSON.parse(localStorage.getItem('amara-castle')||'{}');Object.assign(store,s);store.ms=Object.assign({scratch:0,puzzle:0,build:0},s.ms||{})}catch(e){}
 const save=()=>{try{localStorage.setItem('amara-castle',JSON.stringify(store))}catch(e){}};
 const rounds={scratch:0,puzzle:0,build:0};
@@ -492,8 +492,10 @@ function route(){const v=(location.hash||'#home').slice(1);const view=['scratch'
  if(view==='scratch'){paintScrCtl();paintRound('scratch');if(!scr.word||wrap.classList.contains('done'))scr.next();else requestAnimationFrame(()=>scr.redraw())}
  if(view==='puzzle'){paintPuzCtl();paintRound('puzzle');if(!puz.url||board.classList.contains('whole'))puz.next()}
  if(view==='build'){paintRound('build');if(!bld.word||bld.pos>=bld.us.length)bld.next()}
- if(view==='home'){paintStars();const n=store.stars;$('#helloTxt').textContent=n?`Hi Amarachi! You have ${n} star${n>1?'s':''}. Pick a game!`:"Hi Amarachi! I'm Luna. Pick a game!"}}
+ if(view==='home'){paintStars();const n=store.stars;const hi=store.name?`Hi ${store.name}!`:'Hi!';$('#helloTxt').textContent=n?`${hi} You have ${n} star${n>1?'s':''}. Pick a game!`:`${hi} I'm Luna. Pick a game!`}}
 addEventListener('hashchange',route);
+/* name lives only on this device; tap Luna's bubble to set it */
+$('#helloTxt').addEventListener('click',()=>{const v=window.prompt('What is your name?',store.name||'');if(v===null)return;store.name=v.trim().slice(0,20);save();route()});
 setHue(store.h);paintStars();route();
 }
 </script>
