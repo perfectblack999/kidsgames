@@ -41,6 +41,7 @@
   .blend .art{background:linear-gradient(180deg,#bfe7ff,#d7f3e3)}
   .math .art{background:linear-gradient(180deg,#ffe1f0,#dcecff)}
   .dino .art{background:linear-gradient(180deg,#c9f0ff,#bff0c9)}
+  .memory .art{background:linear-gradient(180deg,#e8e0ff,#d9ecff)}
   .name{font-size:clamp(26px,5vw,34px);font-weight:700;line-height:1.1;text-align:center}
   .who{margin-top:6px;font-size:18px;font-weight:600;padding:4px 14px;border-radius:999px}
   .castle .who{background:#ffe0f0;color:#b0307a}
@@ -48,9 +49,10 @@
   .blend .who{background:#d6f0f5;color:#0f4c5c}
   .math .who{background:#e3ecff;color:#2b4fb3}
   .dino .who{background:#d7f5dd;color:#1f7a3d}
+  .memory .who{background:#ece6ff;color:#5638c9}
   .play{margin-top:14px;display:inline-flex;align-items:center;gap:10px;font-size:24px;font-weight:700;color:#fff;
         padding:10px 28px;border-radius:999px;border:4px solid var(--ink)}
-  .castle .play{background:#ff5fa2}.trucks .play{background:#ff8a00}.blend .play{background:#ff6b4a}.math .play{background:#3d7cf0}.dino .play{background:#2fa84f}
+  .castle .play{background:#ff5fa2}.trucks .play{background:#ff8a00}.blend .play{background:#ff6b4a}.math .play{background:#3d7cf0}.dino .play{background:#2fa84f}.memory .play{background:#7c5cff}
   .play svg{width:22px;height:22px}
   .soon{opacity:.55;pointer-events:none}
   .soon .art{background:#eef2f7}
@@ -157,6 +159,38 @@
     </div>
     <div class="name">Dino Munch</div>
     <div class="who">Long words</div>
+    <span class="play"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fff"/></svg>Play</span>
+  </a>
+
+  <a class="game memory" href="memory-match/" aria-label="Play Memory Match">
+    <div class="art">
+      <svg viewBox="0 0 240 150" aria-hidden="true">
+        <g stroke="#22223b" stroke-width="4">
+          <rect x="22" y="18" width="52" height="52" rx="10" fill="#7c5cff"/>
+          <rect x="94" y="18" width="52" height="52" rx="10" fill="#ffe3d1"/>
+          <rect x="166" y="18" width="52" height="52" rx="10" fill="#7c5cff"/>
+          <rect x="22" y="82" width="52" height="52" rx="10" fill="#7c5cff"/>
+          <rect x="94" y="82" width="52" height="52" rx="10" fill="#7c5cff"/>
+          <rect x="166" y="82" width="52" height="52" rx="10" fill="#ffe3d1"/>
+        </g>
+        <g fill="#fff">
+          <path d="M48 32l3.6 7.4 8.2 1-6 5.6 1.6 8L48 50l-7.4 4 1.6-8-6-5.6 8.2-1z"/>
+          <path d="M192 32l3.6 7.4 8.2 1-6 5.6 1.6 8L192 50l-7.4 4 1.6-8-6-5.6 8.2-1z"/>
+          <path d="M48 96l3.6 7.4 8.2 1-6 5.6 1.6 8L48 114l-7.4 4 1.6-8-6-5.6 8.2-1z"/>
+          <path d="M120 96l3.6 7.4 8.2 1-6 5.6 1.6 8L120 114l-7.4 4 1.6-8-6-5.6 8.2-1z"/>
+        </g>
+        <g id="mfox">
+          <path d="M104 46 L105 24 L117 36Z M136 46 L135 24 L123 36Z" fill="#f07c2a"/>
+          <path d="M120 34 Q134 34 136 46 Q135 56 120 66 Q105 56 104 46 Q106 34 120 34Z" fill="#f07c2a"/>
+          <path d="M105 49 Q113 51 120 66 Q127 51 135 49 Q130 59 120 66 Q110 59 105 49Z" fill="#fff6ee"/>
+          <circle cx="114" cy="46" r="2.6" fill="#22223b"/><circle cx="126" cy="46" r="2.6" fill="#22223b"/>
+          <ellipse cx="120" cy="58" rx="2.8" ry="2.1" fill="#22223b"/>
+        </g>
+        <use href="#mfox" x="72" y="64"/>
+      </svg>
+    </div>
+    <div class="name">Memory Match</div>
+    <div class="who">Memory</div>
     <span class="play"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fff"/></svg>Play</span>
   </a>
 
