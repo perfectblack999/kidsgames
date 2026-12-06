@@ -61,6 +61,9 @@
   .soon{opacity:.55;pointer-events:none}
   .soon .art{background:#eef2f7}
   .soon .play{background:#9aa5b1}
+  .offline{position:relative;z-index:1;margin-top:28px;font-size:18px;font-weight:600;padding:8px 18px;border-radius:999px;
+           background:rgba(255,255,255,.85);color:#1d4e89;border:3px solid var(--ink)}
+  .offline.ok{background:#d7f5dd;color:#1f7a3d}
 </style>
 </head>
 <body>
@@ -243,5 +246,23 @@
   </a>
 
 </main>
+<div class="offline" id="offline" hidden></div>
+<script>
+/* Offline: save every game on this tablet so it plays without Wi-Fi */
+(function(){
+  var el=document.getElementById('offline');
+  if(!('serviceWorker' in navigator)||!window.caches)return;
+  function show(t,ok){el.hidden=false;el.textContent=t;el.className='offline'+(ok?' ok':'')}
+  function check(){caches.keys().then(function(ks){var k=ks.filter(function(n){return /^kg-[0-9a-f]+$/.test(n)});
+    return Promise.all(k.map(function(n){return caches.open(n).then(function(c){return c.match('__offline_ready__')})}))})
+    .then(function(r){if(r.some(Boolean))show('\u2713 Ready to play without Wi-Fi',true)})}
+  navigator.serviceWorker.addEventListener('message',function(e){var d=e.data||{};
+    if(d.type==='offline-progress')show('Saving games for offline: '+Math.round(d.done/d.total*100)+'%');
+    if(d.type==='offline-ready')check()});
+  navigator.serviceWorker.register('sw.js').then(check).catch(function(){});
+  if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();
+  check();
+})();
+</script>
 </body>
 </html>

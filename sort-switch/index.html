@@ -424,5 +424,6 @@ $('nextBtn').addEventListener('click', function(){ if(set.level < LEVELS.length 
 $('soundBtn').addEventListener('click', function(){ set.sound = !set.sound; save(); renderSound(); if(set.sound) tapSnd(); });
 })();
 </script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('../sw.js',{scope:'../'}).catch(function(){})</script>
 </body>
 </html>

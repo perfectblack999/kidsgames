@@ -505,4 +505,5 @@ $('#again').addEventListener('click',()=>startMode(lastMode));
 $('#goHome').addEventListener('click',()=>show('home'));
 renderHome();
 }
-</script></body></html>
+</script><script>if('serviceWorker' in navigator)navigator.serviceWorker.register('../sw.js',{scope:'../'}).catch(function(){})</script>
+</body></html>

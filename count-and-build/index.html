@@ -547,5 +547,6 @@ $('againBtn').addEventListener('click', function(){ closeParty(); startRound(); 
 renderStart();
 })();
 </script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('../sw.js',{scope:'../'}).catch(function(){})</script>
 </body>
 </html>
