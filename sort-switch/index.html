@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Sort &amp; Switch</title>
+<style>
+:root{--ink:#2d2a4a;--ok:#22b07d;--accent:#ff8a00}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{
+  font-family:"Trebuchet MS","Avenir Next","Segoe UI",system-ui,sans-serif;color:var(--ink);
+  background:linear-gradient(160deg,#fff6db 0%,#e7f7ec 50%,#e3f0ff 100%);min-height:100vh;
+  touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;overflow-x:hidden;
+}
+.hidden{display:none!important}
+button{font:inherit;cursor:pointer;border:none;color:inherit;touch-action:manipulation;background:none}
+
+/* ---------- start ---------- */
+#start{max-width:920px;margin:0 auto;padding:14px 18px 40px;text-align:center;position:relative}
+.allgames{position:absolute;left:14px;top:14px;background:#fff;color:var(--ink);text-decoration:none;font-weight:800;font-size:18px;padding:8px 16px;border-radius:16px;box-shadow:0 3px 0 rgba(0,0,0,.12)}
+@media (max-width:600px){.allgames{position:static;display:inline-block}}
+h1{font-size:clamp(36px,6.5vw,64px);margin:6px 0 0;letter-spacing:1px;color:var(--accent);text-shadow:0 4px 0 #fff}
+.sub{font-size:clamp(16px,2.4vw,22px);margin:2px 0 0;opacity:.75;font-weight:700}
+.hero{display:flex;justify-content:center;align-items:flex-end;gap:8px;margin:14px 0 0}
+.hero svg{width:clamp(48px,9vw,74px);height:auto}
+.q{font-size:clamp(20px,3vw,28px);font-weight:800;margin:20px 0 10px}
+.levels{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;max-width:820px;margin:0 auto}
+.lvl{background:#fff;border-radius:24px;padding:12px 14px 14px;box-shadow:0 5px 0 rgba(0,0,0,.12);border:5px solid transparent;
+  font-size:clamp(20px,2.8vw,26px);font-weight:800;transition:transform .15s;display:flex;flex-direction:column;align-items:center;gap:6px}
+.lvl:active{transform:scale(.97)}
+.lvl.sel{border-color:var(--accent);background:#fff5e8}
+.lvl .boxes{display:flex;gap:6px;height:44px;align-items:flex-end}
+.lvl .boxes svg{height:100%;width:auto}
+.lvl small{font-size:.62em;opacity:.7;font-weight:700}
+.go{margin-top:28px;background:var(--ok);color:#fff;font-size:clamp(30px,4.5vw,44px);font-weight:900;padding:14px 70px;
+  border-radius:999px;box-shadow:0 7px 0 #15805a}
+.go:active{transform:translateY(5px);box-shadow:0 2px 0 #15805a}
+
+/* ---------- game ---------- */
+#game{display:flex;flex-direction:column;height:100vh;height:100dvh}
+.top{display:flex;align-items:center;gap:10px;padding:10px 14px;flex:none}
+.chip{background:#fff;border-radius:16px;padding:8px 16px;font-weight:800;font-size:clamp(16px,2.2vw,20px);
+  box-shadow:0 3px 0 rgba(0,0,0,.12);display:flex;align-items:center;gap:6px}
+.chip svg{width:22px;height:22px}
+.pips{flex:1;display:flex;gap:4px;flex-wrap:wrap;justify-content:center}
+.pip{width:clamp(16px,2.8vw,28px);height:clamp(16px,2.8vw,28px)}
+.pip path{fill:#fff;stroke:#e2c35a;stroke-width:3}
+.pip.on path{fill:#ffd84d;stroke:#e0a800}
+.pip.on{animation:pop .5s}
+.rule{flex:none;display:flex;align-items:center;justify-content:center;gap:12px;margin:0 auto;background:#fff;border-radius:999px;
+  padding:6px 22px 6px 10px;box-shadow:0 4px 0 rgba(0,0,0,.1);font-size:clamp(22px,3.6vw,34px);font-weight:900}
+.rule svg{width:clamp(40px,6vw,56px);height:clamp(40px,6vw,56px)}
+.rule.flash{animation:pop .6s}
+.stage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;position:relative}
+.item{width:min(46vmin,38vh,260px);height:min(46vmin,38vh,260px);display:flex;align-items:center;justify-content:center;transition:transform .45s cubic-bezier(.4,1.4,.6,1),opacity .45s}
+.item svg{width:100%;height:100%;filter:drop-shadow(0 8px 0 rgba(0,0,0,.12))}
+.item.enter{animation:enter .45s}
+.item.nope{animation:shake .45s}
+.cheer{position:absolute;bottom:4px;left:0;right:0;text-align:center;font-size:clamp(20px,3.2vw,30px);font-weight:900;color:var(--ok);min-height:1.3em}
+.cheer.try{color:#e5484d}
+.bins{flex:none;display:flex;justify-content:center;gap:clamp(10px,3vw,40px);padding:6px 10px 20px}
+.bin{display:flex;flex-direction:column;align-items:center;gap:2px;transition:transform .15s}
+.bin:active{transform:scale(.95)}
+.bin svg{width:clamp(120px,min(38vw,30vh),240px);height:auto;display:block}
+.three .bin svg{width:clamp(96px,min(29vw,26vh),210px)}
+.bin .lbl{font-weight:900;font-size:clamp(18px,2.8vw,26px)}
+.bin.hint{animation:wiggle .6s 3}
+.bin.gulp{animation:gulp .4s}
+.bins.swap .bin{animation:flipin .55s}
+
+/* ---------- switch banner ---------- */
+#banner{position:fixed;inset:0;z-index:8;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.55)}
+#banner .bx{background:#fff;border-radius:34px;padding:22px 40px;box-shadow:0 10px 0 rgba(0,0,0,.15);text-align:center;animation:bannerIn .5s}
+#banner .big{font-size:clamp(48px,10vw,96px);font-weight:900;color:var(--accent);line-height:1;text-shadow:0 4px 0 #ffe0b8}
+#banner .now{margin-top:10px;display:flex;align-items:center;justify-content:center;gap:12px;font-size:clamp(24px,4vw,40px);font-weight:900}
+#banner .now svg{width:clamp(48px,8vw,72px);height:clamp(48px,8vw,72px)}
+
+/* ---------- party ---------- */
+#party{position:fixed;inset:0;z-index:10;overflow:hidden;background:radial-gradient(circle at 50% 40%,#fffbe8,#e4f7ea 60%,#d9ecff)}
+.party-title{position:absolute;top:4%;left:0;right:0;text-align:center;font-size:clamp(36px,7vw,76px);font-weight:900;
+  color:var(--accent);text-shadow:0 4px 0 #fff;z-index:3;animation:pulse 1.2s infinite}
+.dancers{position:absolute;inset:20% 4% 20%;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:2vmin;z-index:2}
+.dancer{width:min(18vmin,130px);animation:hop .5s ease-in-out infinite alternate}
+.dancer:nth-child(2n){animation-delay:.25s}
+.dancer svg{width:100%;height:auto;display:block}
+.party-btns{position:absolute;bottom:4%;left:0;right:0;display:flex;gap:14px;justify-content:center;z-index:3;flex-wrap:wrap;padding:0 10px}
+.party-btns .go{margin:0;padding:12px 32px;font-size:clamp(24px,3.6vw,36px)}
+.party-btns .alt{background:#fff;color:var(--ink);box-shadow:0 7px 0 rgba(0,0,0,.15)}
+.party-btns .next{background:var(--accent);box-shadow:0 7px 0 #c46a00}
+.confetti span{position:absolute;top:-30px;width:12px;height:18px;border-radius:3px;animation:fall linear infinite}
+
+@keyframes pop{0%{transform:scale(.4)}60%{transform:scale(1.2)}100%{transform:scale(1)}}
+@keyframes enter{0%{transform:translateY(-40px) scale(.3);opacity:0}100%{transform:none;opacity:1}}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-14px)}40%{transform:translateX(14px)}60%{transform:translateX(-9px)}80%{transform:translateX(9px)}}
+@keyframes wiggle{0%,100%{transform:rotate(0)}25%{transform:rotate(-7deg) scale(1.06)}75%{transform:rotate(7deg) scale(1.06)}}
+@keyframes gulp{0%{transform:scale(1)}50%{transform:scale(1.1,.9)}100%{transform:scale(1)}}
+@keyframes flipin{0%{transform:rotateY(90deg)}100%{transform:rotateY(0)}}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+@keyframes hop{from{transform:translateY(0) rotate(-6deg)}to{transform:translateY(-18%) rotate(6deg)}}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+@keyframes bannerIn{0%{transform:scale(.3)}70%{transform:scale(1.08)}100%{transform:scale(1)}}
+</style>
+</head>
+<body>
+
+<!-- START -->
+<div id="start">
+  <a class="allgames" href="../">All games</a>
+  <h1>Sort &amp; Switch</h1>
+  <div class="sub">Put each toy in the right box. Watch out for the switch!</div>
+  <div class="hero" id="hero"></div>
+  <div class="q">Pick a level</div>
+  <div class="levels" id="levels"></div>
+  <button class="go" id="goBtn">Go!</button>
+</div>
+
+<!-- GAME -->
+<div id="game" class="hidden">
+  <div class="top">
+    <button class="chip" id="homeBtn"><svg viewBox="0 0 24 24"><path d="M3 11 12 3l9 8v10h-6v-6H9v6H3z" fill="currentColor"/></svg>Home</button>
+    <div class="pips" id="pips"></div>
+    <button class="chip" id="soundBtn"></button>
+  </div>
+  <div class="rule" id="rule"></div>
+  <div class="stage"><div class="item" id="item"></div><div class="cheer" id="cheer"></div></div>
+  <div class="bins" id="bins"></div>
+</div>
+
+<div id="banner" class="hidden"></div>
+
+<!-- PARTY -->
+<div id="party" class="hidden">
+  <div class="confetti" id="confetti"></div>
+  <div class="party-title">All sorted!</div>
+  <div class="dancers" id="dancers"></div>
+  <div class="party-btns">
+    <button class="go next" id="nextBtn">Next level</button>
+    <button class="go" id="againBtn">Play again</button>
+    <button class="go alt" id="home2Btn">Home</button>
+  </div>
+</div>
+
+<script>
+(function(){
+"use strict";
+
+/* ---------- levels ----------
+   once:     sort every toy one way, then SWITCH and sort the same toys a new way
+   surprise: the rule can switch after any 2 to 4 toys */
+var LEVELS = [
+  {name:'Easy',         note:'2 boxes, 1 switch',     bins:2, rules:['color','shape'],        mode:'once',     per:5},
+  {name:'Medium',       note:'3 boxes, 1 switch',     bins:3, rules:['color','shape'],        mode:'once',     per:6},
+  {name:'Big & small',  note:'2 boxes, adds size',    bins:2, rules:['color','shape','size'], mode:'once',     per:6, must:'size'},
+  {name:'Tricky',       note:'surprise switches',     bins:2, rules:['color','shape','size'], mode:'surprise', n:14},
+  {name:'Super tricky', note:'3 boxes, surprise!',    bins:3, rules:['color','shape'],        mode:'surprise', n:15}
+];
+var COLORS = {red:'#e5484d', blue:'#3d7cf0', yellow:'#ffc83d', green:'#22b07d', purple:'#9b5cff'};
+var SHAPES = ['circle','square','triangle','star','heart'];
+var RULE_WORD = {color:'color', shape:'shape', size:'size'};
+
+var set = {level:0, sound:true};
+try{
+  var sv = JSON.parse(localStorage.getItem('sortswitch') || '{}');
+  if(sv.level !== undefined) set.level = sv.level; if(sv.sound !== undefined) set.sound = sv.sound;
+}catch(e){}
+if(!LEVELS[set.level]) set.level = 0;
+function save(){ try{ localStorage.setItem('sortswitch', JSON.stringify(set)); }catch(e){} }
+
+function $(id){ return document.getElementById(id); }
+function rnd(n){ return Math.floor(Math.random()*n); }
+function shuffle(a){ for(var i=a.length-1;i>0;i--){ var j=rnd(i+1); var t=a[i]; a[i]=a[j]; a[j]=t; } return a; }
+var timers = [];
+function later(fn, ms){ timers.push(setTimeout(fn, ms)); }
+function clearTimers(){ timers.forEach(clearTimeout); timers = []; }
+
+/* ---------- drawings ---------- */
+function starPts(cx,cy,R,r){
+  var p=[]; for(var i=0;i<10;i++){ var a=(-90+36*i)*Math.PI/180, rr=i%2?r:R; p.push((cx+rr*Math.cos(a)).toFixed(1)+','+(cy+rr*Math.sin(a)).toFixed(1)); }
+  return p.join(' ');
+}
+var HEART = 'M50 90 C20 68 6 52 6 33 C6 17 18 7 32 7 C41 7 47 12 50 19 C53 12 59 7 68 7 C82 7 94 17 94 33 C94 52 80 68 50 90Z';
+function shapeEl(shape, fill, extra){
+  extra = extra || '';
+  if(shape === 'circle')   return '<circle cx="50" cy="51" r="41" fill="'+fill+'"'+extra+'/>';
+  if(shape === 'square')   return '<rect x="11" y="11" width="78" height="78" rx="14" fill="'+fill+'"'+extra+'/>';
+  if(shape === 'triangle') return '<path d="M50 8 L94 88 L6 88Z" fill="'+fill+'" stroke-linejoin="round"'+extra+'/>';
+  if(shape === 'star')     return '<polygon points="'+starPts(50,54,47,21)+'" fill="'+fill+'" stroke-linejoin="round"'+extra+'/>';
+  return '<path d="'+HEART+'" fill="'+fill+'"'+extra+'/>';
+}
+var FACE = {circle:[48,10,4.5], square:[48,11,4.5], triangle:[64,8,3.8], star:[54,7,3.5], heart:[38,11,4.3]};
+function itemSVG(it){
+  var f = FACE[it.shape], y = f[0], g = f[1], r = f[2];
+  var s = it.size === 'small' ? .58 : 1, t = (100 - 100*s) / 2;
+  return '<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><g transform="translate('+t+' '+(t*1.6)+') scale('+s+')">'+
+    shapeEl(it.shape, COLORS[it.color], ' stroke="rgba(40,30,60,.35)" stroke-width="3"')+
+    '<circle cx="'+(50-g)+'" cy="'+y+'" r="'+r+'" fill="#2d2a4a"/><circle cx="'+(50+g)+'" cy="'+y+'" r="'+r+'" fill="#2d2a4a"/>'+
+    '<circle cx="'+(51.4-g)+'" cy="'+(y-1.5)+'" r="1.5" fill="#fff"/><circle cx="'+(51.4+g)+'" cy="'+(y-1.5)+'" r="1.5" fill="#fff"/>'+
+    '<path d="M'+(50-g*.6)+' '+(y+r+4)+' Q50 '+(y+r+9)+' '+(50+g*.6)+' '+(y+r+4)+'" stroke="#2d2a4a" stroke-width="2.6" fill="none" stroke-linecap="round"/>'+
+    '</g></svg>';
+}
+/* a box whose label badge shows what goes inside */
+function binSVG(rule, value){
+  var body = '#e8c58f', rim = '#c99a5a', badge = '';
+  if(rule === 'color'){
+    body = COLORS[value]; rim = 'rgba(0,0,0,.25)';
+    badge = '<path d="M40 64 Q80 54 120 64" stroke="rgba(255,255,255,.45)" stroke-width="7" fill="none" stroke-linecap="round"/>';
+  } else if(rule === 'shape'){
+    badge = '<circle cx="80" cy="80" r="28" fill="#fff"/><g transform="translate(60 60) scale(.4)">'+shapeEl(value, '#2d2a4a')+'</g>';
+  } else {
+    var rr = value === 'big' ? 20 : 8;
+    badge = '<circle cx="80" cy="80" r="28" fill="#fff"/><circle cx="80" cy="80" r="'+rr+'" fill="#2d2a4a"/>';
+  }
+  return '<svg viewBox="0 0 160 124" xmlns="http://www.w3.org/2000/svg">'+
+    '<path d="M16 42 L144 42 L134 118 L26 118Z" fill="'+body+'" stroke="#2d2a4a" stroke-width="4" stroke-linejoin="round"/>'+
+    (rule === 'color' ? '' : '<path d="M30 60 H130 M33 96 H127" stroke="rgba(0,0,0,.08)" stroke-width="6"/>')+
+    '<rect x="8" y="30" width="144" height="16" rx="7" fill="'+rim+'" stroke="#2d2a4a" stroke-width="4"/>'+
+    badge+'</svg>';
+}
+function ruleIcon(rule){
+  if(rule === 'color') return '<svg viewBox="0 0 60 60"><circle cx="20" cy="22" r="11" fill="#e5484d"/><circle cx="40" cy="22" r="11" fill="#3d7cf0"/><circle cx="30" cy="40" r="11" fill="#ffc83d"/></svg>';
+  if(rule === 'shape') return '<svg viewBox="0 0 60 60"><g transform="translate(2 4) scale(.3)">'+shapeEl('star','#2d2a4a')+'</g><g transform="translate(30 4) scale(.28)">'+shapeEl('circle','#2d2a4a')+'</g><g transform="translate(16 30) scale(.28)">'+shapeEl('triangle','#2d2a4a')+'</g></svg>';
+  return '<svg viewBox="0 0 60 60"><circle cx="22" cy="32" r="16" fill="#2d2a4a"/><circle cx="48" cy="40" r="7" fill="#2d2a4a"/></svg>';
+}
+function valueLabel(rule, v){ return rule === 'size' ? (v === 'big' ? 'Big' : 'Small') : v.charAt(0).toUpperCase() + v.slice(1); }
+var PIP = '<svg class="pip" viewBox="0 0 24 24"><path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17l-5.9 3.3 1.3-6.5L2.5 9.3l6.6-.8z"/></svg>';
+
+/* ---------- sound ---------- */
+var ac = null;
+function audio(){
+  if(!ac){ try{ ac = new (window.AudioContext || window.webkitAudioContext)(); }catch(e){ ac = null; } }
+  if(ac && ac.state === 'suspended'){ try{ ac.resume(); }catch(e){} }
+  return ac;
+}
+function tone(f, d, t, type, vol){
+  if(!set.sound) return;
+  var c = audio(); if(!c) return;
+  try{
+    var o = c.createOscillator(), gn = c.createGain(), s = c.currentTime + (t || 0);
+    o.type = type || 'sine'; o.frequency.value = f;
+    gn.gain.setValueAtTime(vol || .16, s); gn.gain.exponentialRampToValueAtTime(.001, s + (d || .15));
+    o.connect(gn); gn.connect(c.destination); o.start(s); o.stop(s + (d || .15) + .05);
+  }catch(e){}
+}
+function okSnd(){ tone(660,.12,0,'triangle',.15); tone(880,.18,.08,'triangle',.15); }
+function noSnd(){ tone(300,.16,0,'sine',.12); tone(230,.2,.12,'sine',.12); }
+function switchSnd(){ [392,523,392,659].forEach(function(f,i){ tone(f,.14,i*.1,'square',.06); }); }
+function winSnd(){ [523,659,784,1047,784,1047].forEach(function(f,i){ tone(f,.24,i*.12,'triangle',.15); }); }
+function tapSnd(){ tone(520,.08,0,'triangle',.12); }
+
+/* ---------- round builder ---------- */
+function valuesFor(rule, n){
+  if(rule === 'size') return ['big','small'];
+  return shuffle((rule === 'color' ? Object.keys(COLORS) : SHAPES).slice()).slice(0, n);
+}
+// make a toy whose answer under `rule` is bin `ans`, and that usually belongs in a DIFFERENT box under the other rules
+function makeItem(L, vals, rule, ans){
+  var it = {color:null, shape:null, size:'big'};
+  L.rules.forEach(function(r){
+    var v = vals[r];
+    if(r === rule){ it[r] = v[ans]; return; }
+    var idx = rnd(v.length);
+    if(idx === ans && Math.random() < .75){ idx = (ans + 1 + rnd(v.length - 1)) % v.length; }
+    it[r] = v[idx];
+  });
+  if(!it.color) it.color = vals.color ? vals.color[0] : 'red';
+  if(!it.shape) it.shape = 'circle';
+  return it;
+}
+function balanced(n, bins){ var a = []; for(var i=0;i<n;i++) a.push(i % bins); return shuffle(a); }
+function same(a, b){ return a && b && a.color === b.color && a.shape === b.shape && a.size === b.size; }
+function buildRound(L){
+  var vals = {};
+  L.rules.forEach(function(r){ vals[r] = valuesFor(r, L.bins); });
+  var steps = [];
+  if(L.mode === 'once'){
+    var pair = shuffle(L.rules.slice()).slice(0, 2);
+    if(L.must && pair.indexOf(L.must) < 0) pair[rnd(2)] = L.must;
+    var A = pair[0], B = pair[1];
+    var answers = balanced(L.per, L.bins), toys = [];
+    answers.forEach(function(ans){
+      var it; var tries = 0;
+      do { it = makeItem(L, vals, A, ans); tries++; } while(toys.some(function(t){ return same(t, it); }) && tries < 20);
+      toys.push(it);
+    });
+    toys.forEach(function(it){ steps.push({rule:A, item:it}); });
+    shuffle(toys.slice()).forEach(function(it){ steps.push({rule:B, item:it}); });
+  } else {
+    var rule = L.rules[rnd(L.rules.length)], left = 2 + rnd(2), prev = null;
+    var ansQ = [];
+    for(var i=0;i<L.n;i++){
+      if(left === 0){
+        var others = L.rules.filter(function(r){ return r !== rule; });
+        rule = others[rnd(others.length)]; left = 2 + rnd(3);
+      }
+      if(!ansQ.length) ansQ = balanced(L.bins * 2, L.bins);
+      var it2, t2 = 0;
+      do { it2 = makeItem(L, vals, rule, ansQ[0]); t2++; } while(same(it2, prev) && t2 < 20);
+      ansQ.shift();
+      steps.push({rule:rule, item:it2}); prev = it2; left--;
+    }
+  }
+  return {vals:vals, steps:steps};
+}
+
+/* ---------- start screen ---------- */
+function buildStart(){
+  $('hero').innerHTML = [{color:'red',shape:'star',size:'big'},{color:'blue',shape:'circle',size:'small'},{color:'yellow',shape:'heart',size:'big'},
+    {color:'green',shape:'triangle',size:'small'},{color:'purple',shape:'square',size:'big'}].map(itemSVG).join('');
+  $('levels').innerHTML = LEVELS.map(function(L, i){
+    var ex = L.rules[i % L.rules.length], v = valuesFor(ex, L.bins), boxes = '';
+    for(var b=0;b<L.bins;b++) boxes += binSVG(ex, v[b]);
+    return '<button class="lvl" data-l="'+i+'"><span class="boxes">'+boxes+'</span>'+L.name+'<small>'+L.note+'</small></button>';
+  }).join('');
+  refreshStart();
+}
+function refreshStart(){
+  Array.prototype.forEach.call($('levels').querySelectorAll('.lvl'), function(b){ b.classList.toggle('sel', +b.getAttribute('data-l') === set.level); });
+}
+
+/* ---------- game ---------- */
+var g = null;
+function startGame(){
+  clearTimers(); audio();
+  var L = LEVELS[set.level], r = buildRound(L);
+  g = {L:L, vals:r.vals, steps:r.steps, i:0, rule:null, lock:true, miss:0};
+  $('start').classList.add('hidden'); $('party').classList.add('hidden'); $('game').classList.remove('hidden');
+  $('bins').classList.toggle('three', L.bins === 3);
+  var p = ''; for(var k=0;k<g.steps.length;k++) p += PIP; $('pips').innerHTML = p;
+  renderSound();
+  $('item').innerHTML = ''; $('cheer').textContent = '';
+  next();
+}
+function setRule(rule, animate){
+  g.rule = rule;
+  $('rule').innerHTML = ruleIcon(rule) + 'Sort by ' + RULE_WORD[rule];
+  var vals = g.vals[rule];
+  $('bins').innerHTML = vals.map(function(v, i){
+    return '<button class="bin" data-b="'+i+'" aria-label="'+valueLabel(rule, v)+' box">'+binSVG(rule, v)+'<span class="lbl">'+valueLabel(rule, v)+'</span></button>';
+  }).join('');
+  if(animate){
+    var b = $('bins'); b.classList.remove('swap'); void b.offsetWidth; b.classList.add('swap');
+    var r = $('rule'); r.classList.remove('flash'); void r.offsetWidth; r.classList.add('flash');
+  }
+}
+function next(){
+  if(g.i >= g.steps.length){ later(win, 500); return; }
+  var st = g.steps[g.i];
+  g.miss = 0;
+  if(st.rule !== g.rule){
+    if(g.rule === null){ setRule(st.rule, false); show(st); }
+    else {
+      g.lock = true;
+      $('item').innerHTML = ''; $('cheer').textContent = '';
+      switchSnd();
+      $('banner').innerHTML = '<div class="bx"><div class="big">Switch!</div><div class="now">'+ruleIcon(st.rule)+'Now sort by '+RULE_WORD[st.rule]+'</div></div>';
+      $('banner').classList.remove('hidden');
+      later(function(){ $('banner').classList.add('hidden'); setRule(st.rule, true); show(st); }, 2200);
+    }
+  } else show(st);
+}
+function show(st){
+  var el = $('item');
+  el.style.transform = ''; el.style.opacity = '';
+  el.innerHTML = itemSVG(st.item);
+  el.classList.remove('enter'); void el.offsetWidth; el.classList.add('enter');
+  $('cheer').textContent = ''; $('cheer').className = 'cheer';
+  later(function(){ g.lock = false; }, 300);
+}
+var PRAISE = ['Yes!','Good sorting!','You got it!','Great!','Nice!'];
+function pickBin(b){
+  if(!g || g.lock) return;
+  var st = g.steps[g.i], want = g.vals[st.rule].indexOf(st.item[st.rule]);
+  var binEl = $('bins').children[b], el = $('item');
+  if(b === want){
+    g.lock = true; okSnd();
+    // fly the toy into the box
+    var ir = el.getBoundingClientRect(), br = binEl.getBoundingClientRect();
+    var dx = (br.left + br.width/2) - (ir.left + ir.width/2), dy = (br.top + br.height*.45) - (ir.top + ir.height/2);
+    el.style.transform = 'translate('+dx+'px,'+dy+'px) scale(.25)'; el.style.opacity = '0';
+    later(function(){ binEl.classList.remove('gulp'); void binEl.offsetWidth; binEl.classList.add('gulp'); }, 380);
+    var pip = $('pips').children[g.i]; if(pip) pip.classList.add('on');
+    $('cheer').textContent = PRAISE[rnd(PRAISE.length)]; $('cheer').className = 'cheer';
+    g.i++;
+    later(next, 750);
+  } else {
+    noSnd(); g.miss++;
+    el.classList.remove('nope'); void el.offsetWidth; el.classList.add('nope');
+    $('cheer').textContent = 'Sort by ' + RULE_WORD[st.rule] + '!'; $('cheer').className = 'cheer try';
+    if(g.miss >= 2){ var w = $('bins').children[want]; w.classList.remove('hint'); void w.offsetWidth; w.classList.add('hint'); }
+  }
+}
+function renderSound(){
+  $('soundBtn').innerHTML = set.sound
+    ? '<svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 8a5 5 0 0 1 0 8M18.5 5.5a8.5 8.5 0 0 1 0 13" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>On'
+    : '<svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 9l5 6M21 9l-5 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Off';
+}
+function win(){
+  winSnd();
+  var seen = {}, toys = [];
+  g.steps.forEach(function(s){ var k = s.item.color+s.item.shape+s.item.size; if(!seen[k]){ seen[k] = 1; toys.push(s.item); } });
+  $('dancers').innerHTML = toys.slice(0, 10).map(function(it){ return '<div class="dancer">'+itemSVG(it)+'</div>'; }).join('');
+  var cols = ['#e5484d','#3d7cf0','#ffc83d','#22b07d','#9b5cff','#ff8a00'], cf = '';
+  for(var i=0;i<40;i++) cf += '<span style="left:'+(Math.random()*100)+'%;background:'+cols[i%cols.length]+';animation-duration:'+(2.5+Math.random()*3)+'s;animation-delay:'+(Math.random()*3)+'s"></span>';
+  $('confetti').innerHTML = cf;
+  $('nextBtn').classList.toggle('hidden', set.level >= LEVELS.length - 1);
+  $('party').classList.remove('hidden');
+}
+function goHome(){
+  clearTimers(); g = null;
+  ['game','party','banner'].forEach(function(id){ $(id).classList.add('hidden'); });
+  $('start').classList.remove('hidden'); refreshStart(); window.scrollTo(0,0);
+}
+
+/* ---------- wiring ---------- */
+buildStart();
+$('levels').addEventListener('click', function(e){ var b = e.target.closest('.lvl'); if(!b) return; set.level = +b.getAttribute('data-l'); save(); refreshStart(); tapSnd(); });
+$('goBtn').addEventListener('click', startGame);
+$('bins').addEventListener('click', function(e){ var b = e.target.closest('.bin'); if(b) pickBin(+b.getAttribute('data-b')); });
+$('homeBtn').addEventListener('click', goHome);
+$('home2Btn').addEventListener('click', goHome);
+$('againBtn').addEventListener('click', startGame);
+$('nextBtn').addEventListener('click', function(){ if(set.level < LEVELS.length - 1){ set.level++; save(); } startGame(); });
+$('soundBtn').addEventListener('click', function(){ set.sound = !set.sound; save(); renderSound(); if(set.sound) tapSnd(); });
+})();
+</script>
+</body>
+</html>

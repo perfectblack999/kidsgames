@@ -42,6 +42,7 @@
   .math .art{background:linear-gradient(180deg,#ffe1f0,#dcecff)}
   .dino .art{background:linear-gradient(180deg,#c9f0ff,#bff0c9)}
   .memory .art{background:linear-gradient(180deg,#e8e0ff,#d9ecff)}
+  .sort .art{background:linear-gradient(180deg,#fff1cc,#dff5e6)}
   .name{font-size:clamp(26px,5vw,34px);font-weight:700;line-height:1.1;text-align:center}
   .who{margin-top:6px;font-size:18px;font-weight:600;padding:4px 14px;border-radius:999px}
   .castle .who{background:#ffe0f0;color:#b0307a}
@@ -50,9 +51,10 @@
   .math .who{background:#e3ecff;color:#2b4fb3}
   .dino .who{background:#d7f5dd;color:#1f7a3d}
   .memory .who{background:#ece6ff;color:#5638c9}
+  .sort .who{background:#ffe9cc;color:#a35a00}
   .play{margin-top:14px;display:inline-flex;align-items:center;gap:10px;font-size:24px;font-weight:700;color:#fff;
         padding:10px 28px;border-radius:999px;border:4px solid var(--ink)}
-  .castle .play{background:#ff5fa2}.trucks .play{background:#ff8a00}.blend .play{background:#ff6b4a}.math .play{background:#3d7cf0}.dino .play{background:#2fa84f}.memory .play{background:#7c5cff}
+  .castle .play{background:#ff5fa2}.trucks .play{background:#ff8a00}.blend .play{background:#ff6b4a}.math .play{background:#3d7cf0}.dino .play{background:#2fa84f}.memory .play{background:#7c5cff}.sort .play{background:#ff8a00}
   .play svg{width:22px;height:22px}
   .soon{opacity:.55;pointer-events:none}
   .soon .art{background:#eef2f7}
@@ -191,6 +193,25 @@
     </div>
     <div class="name">Memory Match</div>
     <div class="who">Memory</div>
+    <span class="play"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fff"/></svg>Play</span>
+  </a>
+
+  <a class="game sort" href="sort-switch/" aria-label="Play Sort and Switch">
+    <div class="art">
+      <svg viewBox="0 0 240 150" aria-hidden="true">
+        <g stroke="#22223b" stroke-width="4" stroke-linejoin="round">
+          <path d="M22 92 L106 92 L99 140 L29 140Z" fill="#e5484d"/><rect x="16" y="84" width="96" height="12" rx="5" fill="#b8333a"/>
+          <path d="M134 92 L218 92 L211 140 L141 140Z" fill="#3d7cf0"/><rect x="128" y="84" width="96" height="12" rx="5" fill="#2a5bb8"/>
+        </g>
+        <polygon points="120,10 128.8,28 148.5,30.5 134,44 137.6,63.5 120,54 102.4,63.5 106,44 91.5,30.5 111.2,28" fill="#e5484d" stroke="#22223b" stroke-width="4" stroke-linejoin="round"/>
+        <circle cx="114" cy="38" r="2.6" fill="#22223b"/><circle cx="126" cy="38" r="2.6" fill="#22223b"/>
+        <path d="M150 70 q14 -6 20 6" stroke="#22223b" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M164 70 l7 7 l-9 2" stroke="#22223b" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M90 70 q-14 -6 -20 6" stroke="#22223b" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M76 70 l-7 7 l9 2" stroke="#22223b" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="64" cy="118" r="12" fill="#fff"/><circle cx="176" cy="118" r="12" fill="#fff"/>
+      </svg>
+    </div>
+    <div class="name">Sort &amp; Switch</div>
+    <div class="who">Thinking</div>
     <span class="play"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fff"/></svg>Play</span>
   </a>
 
