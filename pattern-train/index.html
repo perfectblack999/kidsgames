@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Pattern Train</title>
+<style>
+:root{--ink:#2d2a4a;--ok:#22b07d;--accent:#e5484d}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{
+  font-family:"Trebuchet MS","Avenir Next","Segoe UI",system-ui,sans-serif;color:var(--ink);
+  background:linear-gradient(180deg,#cdeeff 0%,#e9f8ff 55%,#d8f2c9 55%,#c6ebb3 100%);min-height:100vh;
+  touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;overflow-x:hidden;
+}
+.hidden{display:none!important}
+button{font:inherit;cursor:pointer;border:none;color:inherit;touch-action:manipulation;background:none}
+
+/* ---------- start ---------- */
+#start{max-width:920px;margin:0 auto;padding:14px 18px 40px;text-align:center;position:relative}
+.allgames{position:absolute;left:14px;top:14px;background:#fff;color:var(--ink);text-decoration:none;font-weight:800;font-size:18px;padding:8px 16px;border-radius:16px;box-shadow:0 3px 0 rgba(0,0,0,.12)}
+@media (max-width:600px){.allgames{position:static;display:inline-block}}
+h1{font-size:clamp(36px,6.5vw,64px);margin:6px 0 0;letter-spacing:1px;color:var(--accent);text-shadow:0 4px 0 #fff}
+.sub{font-size:clamp(16px,2.4vw,22px);margin:2px 0 0;opacity:.75;font-weight:700}
+.hero{display:flex;justify-content:center;margin:14px auto 0;max-width:620px}
+.hero .train{--cw:clamp(44px,9vw,80px)}
+.q{font-size:clamp(20px,3vw,28px);font-weight:800;margin:20px 0 10px}
+.levels{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;max-width:860px;margin:0 auto}
+.lvl{background:#fff;border-radius:24px;padding:12px 14px 14px;box-shadow:0 5px 0 rgba(0,0,0,.12);border:5px solid transparent;
+  font-size:clamp(20px,2.8vw,26px);font-weight:800;transition:transform .15s;display:flex;flex-direction:column;align-items:center;gap:6px}
+.lvl:active{transform:scale(.97)}
+.lvl.sel{border-color:var(--accent);background:#fff0f0}
+.lvl .ex{display:flex;gap:3px;height:26px;align-items:center;max-width:100%}
+.lvl .ex svg{height:100%;width:auto}
+.lvl .ex b{font-size:22px;color:#aaa;width:18px}
+.lvl small{font-size:.62em;opacity:.7;font-weight:700}
+.go{margin-top:28px;background:var(--ok);color:#fff;font-size:clamp(30px,4.5vw,44px);font-weight:900;padding:14px 70px;
+  border-radius:999px;box-shadow:0 7px 0 #15805a}
+.go:active{transform:translateY(5px);box-shadow:0 2px 0 #15805a}
+
+/* ---------- game ---------- */
+#game{display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidden}
+.top{display:flex;align-items:center;gap:10px;padding:10px 14px;flex:none}
+.chip{background:#fff;border-radius:16px;padding:8px 16px;font-weight:800;font-size:clamp(16px,2.2vw,20px);
+  box-shadow:0 3px 0 rgba(0,0,0,.12);display:flex;align-items:center;gap:6px}
+.chip svg{width:22px;height:22px}
+.pips{flex:1;display:flex;gap:4px;flex-wrap:wrap;justify-content:center}
+.pip{width:clamp(18px,3vw,30px);height:clamp(18px,3vw,30px)}
+.pip path{fill:#fff;stroke:#e2c35a;stroke-width:3}
+.pip.on path{fill:#ffd84d;stroke:#e0a800}
+.pip.on{animation:pop .5s}
+.ask{flex:none;text-align:center;font-size:clamp(22px,3.6vw,34px);font-weight:900;margin-top:2px}
+.track{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;position:relative}
+.rails{height:10px;background:repeating-linear-gradient(90deg,#8a5a33 0 10px,transparent 10px 26px),linear-gradient(#777,#777) 0 2px/100% 3px no-repeat;margin-top:-4px}
+.trainwrap{display:flex;justify-content:center;padding:0 8px}
+
+.train{display:flex;align-items:flex-end;--cw:90px}
+.train.in{animation:roll-in 1.1s cubic-bezier(.2,.7,.3,1)}
+.train.out{transition:transform 1.3s cubic-bezier(.6,0,.9,.6);transform:translateX(120vw)}
+.car{width:var(--cw);position:relative;flex:none}
+.car svg.body{width:100%;height:auto;display:block}
+.car .load{position:absolute;left:12%;right:12%;top:2%;aspect-ratio:1;display:flex;align-items:center;justify-content:center;border-radius:14%}
+.car .load svg{width:100%;height:100%}
+.car .load.blank{border:max(3px,calc(var(--cw)*.045)) dashed #8a7fb0;background:rgba(255,255,255,.7);
+  font-weight:900;color:#8a7fb0;font-size:calc(var(--cw)*.42)}
+.car .load.blank.next{border-color:var(--accent);color:var(--accent);animation:pulse 1.1s infinite}
+.car .load.fill{animation:pop .45s}
+.car.tintA .load:not(.blank){background:rgba(255,216,77,.55)}
+.car.tintB .load:not(.blank){background:rgba(120,190,255,.45)}
+.engine{width:calc(var(--cw)*1.35);flex:none}
+.engine svg{width:100%;height:auto;display:block}
+.train.out .puff,.train.in .puff{animation:puff .6s infinite}
+
+.cheer{flex:none;text-align:center;font-size:clamp(20px,3.2vw,30px);font-weight:900;color:var(--ok);min-height:1.4em}
+.cheer.try{color:var(--accent)}
+.opts{flex:none;display:flex;justify-content:center;gap:clamp(10px,3vw,30px);padding:4px 10px 22px;flex-wrap:wrap}
+.opt{width:min(22vmin,24vh,150px);height:min(22vmin,24vh,150px);background:#fff;border-radius:24px;box-shadow:0 6px 0 rgba(0,0,0,.14);padding:10px;transition:transform .15s}
+.opt:active{transform:scale(.94)}
+.opt svg{width:100%;height:100%}
+.opt.nope{animation:shake .45s}
+
+/* ---------- party ---------- */
+#party{position:fixed;inset:0;z-index:10;overflow:hidden;background:radial-gradient(circle at 50% 40%,#fffbe8,#e6f6ff 60%,#d8f2c9)}
+.party-title{position:absolute;top:5%;left:0;right:0;text-align:center;font-size:clamp(36px,7vw,76px);font-weight:900;
+  color:var(--accent);text-shadow:0 4px 0 #fff;z-index:3;animation:pulse 1.2s infinite}
+.party-train{position:absolute;top:30%;left:0;right:0;display:flex;justify-content:center;z-index:2}
+.party-train .train{--cw:clamp(50px,11vw,110px);animation:bob .5s ease-in-out infinite alternate}
+.party-btns{position:absolute;bottom:5%;left:0;right:0;display:flex;gap:14px;justify-content:center;z-index:3;flex-wrap:wrap;padding:0 10px}
+.party-btns .go{margin:0;padding:12px 32px;font-size:clamp(24px,3.6vw,36px)}
+.party-btns .alt{background:#fff;color:var(--ink);box-shadow:0 7px 0 rgba(0,0,0,.15)}
+.party-btns .next{background:var(--accent);box-shadow:0 7px 0 #a8303a}
+.confetti span{position:absolute;top:-30px;width:12px;height:18px;border-radius:3px;animation:fall linear infinite}
+
+@keyframes pop{0%{transform:scale(.4)}60%{transform:scale(1.2)}100%{transform:scale(1)}}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-12px)}40%{transform:translateX(12px)}60%{transform:translateX(-8px)}80%{transform:translateX(8px)}}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+@keyframes roll-in{0%{transform:translateX(-120vw)}100%{transform:translateX(0)}}
+@keyframes puff{0%{transform:translateY(0);opacity:.9}100%{transform:translateY(-14px);opacity:.2}}
+@keyframes bob{from{transform:translateY(0)}to{transform:translateY(-10px)}}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+</style>
+</head>
+<body>
+
+<!-- START -->
+<div id="start">
+  <a class="allgames" href="../">All games</a>
+  <h1>Pattern Train</h1>
+  <div class="sub">What comes next? Fill the empty train car!</div>
+  <div class="hero" id="hero"></div>
+  <div class="q">Pick a level</div>
+  <div class="levels" id="levels"></div>
+  <button class="go" id="goBtn">Go!</button>
+</div>
+
+<!-- GAME -->
+<div id="game" class="hidden">
+  <div class="top">
+    <button class="chip" id="homeBtn"><svg viewBox="0 0 24 24"><path d="M3 11 12 3l9 8v10h-6v-6H9v6H3z" fill="currentColor"/></svg>Home</button>
+    <div class="pips" id="pips"></div>
+    <button class="chip" id="soundBtn"></button>
+  </div>
+  <div class="ask" id="ask">What comes next?</div>
+  <div class="track">
+    <div class="trainwrap" id="trainwrap"></div>
+    <div class="rails"></div>
+  </div>
+  <div class="cheer" id="cheer"></div>
+  <div class="opts" id="opts"></div>
+</div>
+
+<!-- PARTY -->
+<div id="party" class="hidden">
+  <div class="confetti" id="confetti"></div>
+  <div class="party-title">Pattern pro!</div>
+  <div class="party-train" id="partyTrain"></div>
+  <div class="party-btns">
+    <button class="go next" id="nextBtn">Next level</button>
+    <button class="go" id="againBtn">Play again</button>
+    <button class="go alt" id="home2Btn">Home</button>
+  </div>
+</div>
+
+<script>
+(function(){
+"use strict";
+
+/* ---------- levels ---------- */
+var P = {AB:[0,1], AAB:[0,0,1], ABB:[0,1,1], ABC:[0,1,2], AABB:[0,0,1,1]};
+var LEVELS = [
+  {name:'Easy',    note:'A B A B',            pats:['AB'],                      dims:['color'],                blank:'end',    opts:3, ex:'AB'},
+  {name:'Medium',  note:'A A B, A B B',       pats:['AB','AAB','ABB'],          dims:['color','shape'],        blank:'end',    opts:3, ex:'AAB'},
+  {name:'Hard',    note:'A B C, A A B B',     pats:['ABC','AABB','ABB','AAB'],  dims:['color','shape','both'], blank:'end',    opts:3, ex:'ABC'},
+  {name:'Tricky',  note:'gap in the middle',  pats:['AB','AAB','ABB','ABC','AABB'], dims:['color','shape','both'], blank:'middle', opts:4, ex:'ABB', exMid:true},
+  {name:'Super',   note:'fill 2 cars',        pats:['ABC','AABB','ABB','AAB'],  dims:['shape','both'],         blank:'two',    opts:4, ex:'AABB', exTwo:true}
+];
+var PER_ROUND = 8;
+var COLORS = {red:'#e5484d', blue:'#3d7cf0', yellow:'#ffc83d', green:'#22b07d', purple:'#9b5cff', orange:'#ff8a00'};
+var CNAMES = Object.keys(COLORS);
+var SHAPES = ['circle','square','triangle','star','heart'];
+var CAR_COLORS = ['#ff9f9f','#9fd0ff','#ffd27a','#a8e6b0','#cdb4ff'];
+
+var set = {level:0, sound:true};
+try{
+  var sv = JSON.parse(localStorage.getItem('patterntrain') || '{}');
+  if(sv.level !== undefined) set.level = sv.level; if(sv.sound !== undefined) set.sound = sv.sound;
+}catch(e){}
+if(!LEVELS[set.level]) set.level = 0;
+function save(){ try{ localStorage.setItem('patterntrain', JSON.stringify(set)); }catch(e){} }
+
+function $(id){ return document.getElementById(id); }
+function rnd(n){ return Math.floor(Math.random()*n); }
+function pick(a){ return a[rnd(a.length)]; }
+function shuffle(a){ for(var i=a.length-1;i>0;i--){ var j=rnd(i+1); var t=a[i]; a[i]=a[j]; a[j]=t; } return a; }
+var timers = [];
+function later(fn, ms){ timers.push(setTimeout(fn, ms)); }
+function clearTimers(){ timers.forEach(clearTimeout); timers = []; }
+
+/* ---------- drawings ---------- */
+function starPts(cx,cy,R,r){
+  var p=[]; for(var i=0;i<10;i++){ var a=(-90+36*i)*Math.PI/180, rr=i%2?r:R; p.push((cx+rr*Math.cos(a)).toFixed(1)+','+(cy+rr*Math.sin(a)).toFixed(1)); }
+  return p.join(' ');
+}
+var HEART = 'M50 90 C20 68 6 52 6 33 C6 17 18 7 32 7 C41 7 47 12 50 19 C53 12 59 7 68 7 C82 7 94 17 94 33 C94 52 80 68 50 90Z';
+function shapeEl(shape, fill, extra){
+  extra = extra || '';
+  if(shape === 'circle')   return '<circle cx="50" cy="51" r="41" fill="'+fill+'"'+extra+'/>';
+  if(shape === 'square')   return '<rect x="11" y="11" width="78" height="78" rx="14" fill="'+fill+'"'+extra+'/>';
+  if(shape === 'triangle') return '<path d="M50 8 L94 88 L6 88Z" fill="'+fill+'" stroke-linejoin="round"'+extra+'/>';
+  if(shape === 'star')     return '<polygon points="'+starPts(50,54,47,21)+'" fill="'+fill+'" stroke-linejoin="round"'+extra+'/>';
+  return '<path d="'+HEART+'" fill="'+fill+'"'+extra+'/>';
+}
+var FACE = {circle:[48,10,4.5], square:[48,11,4.5], triangle:[64,8,3.8], star:[54,7,3.5], heart:[38,11,4.3]};
+function itemSVG(it){
+  var f = FACE[it.shape], y = f[0], g = f[1], r = f[2];
+  return '<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">'+
+    shapeEl(it.shape, COLORS[it.color], ' stroke="rgba(40,30,60,.35)" stroke-width="3"')+
+    '<circle cx="'+(50-g)+'" cy="'+y+'" r="'+r+'" fill="#2d2a4a"/><circle cx="'+(50+g)+'" cy="'+y+'" r="'+r+'" fill="#2d2a4a"/>'+
+    '<circle cx="'+(51.4-g)+'" cy="'+(y-1.5)+'" r="1.5" fill="#fff"/><circle cx="'+(51.4+g)+'" cy="'+(y-1.5)+'" r="1.5" fill="#fff"/>'+
+    '<path d="M'+(50-g*.6)+' '+(y+r+4)+' Q50 '+(y+r+9)+' '+(50+g*.6)+' '+(y+r+4)+'" stroke="#2d2a4a" stroke-width="2.6" fill="none" stroke-linecap="round"/>'+
+    '</svg>';
+}
+function carBody(color){
+  return '<svg class="body" viewBox="0 0 100 124" xmlns="http://www.w3.org/2000/svg">'+
+    '<rect x="0" y="96" width="8" height="5" fill="#555"/><rect x="92" y="96" width="8" height="5" fill="#555"/>'+
+    '<rect x="6" y="82" width="88" height="26" rx="6" fill="'+color+'" stroke="#2d2a4a" stroke-width="4"/>'+
+    '<circle cx="28" cy="111" r="10" fill="#3b3a52"/><circle cx="72" cy="111" r="10" fill="#3b3a52"/>'+
+    '<circle cx="28" cy="111" r="4" fill="#ccc"/><circle cx="72" cy="111" r="4" fill="#ccc"/></svg>';
+}
+var ENGINE = '<svg viewBox="0 0 135 124" xmlns="http://www.w3.org/2000/svg">'+
+  '<circle class="puff" cx="96" cy="16" r="9" fill="#fff" opacity=".9"/><circle class="puff" cx="110" cy="8" r="6" fill="#fff" opacity=".7"/>'+
+  '<rect x="0" y="96" width="8" height="5" fill="#555"/>'+
+  '<rect x="6" y="30" width="44" height="56" rx="6" fill="#e5484d" stroke="#2d2a4a" stroke-width="4"/>'+
+  '<rect x="14" y="40" width="28" height="22" rx="4" fill="#cdeeff" stroke="#2d2a4a" stroke-width="3"/>'+
+  '<rect x="0" y="22" width="56" height="12" rx="4" fill="#2d2a4a"/>'+
+  '<rect x="46" y="52" width="70" height="36" rx="16" fill="#3d7cf0" stroke="#2d2a4a" stroke-width="4"/>'+
+  '<rect x="86" y="28" width="16" height="26" rx="3" fill="#2d2a4a"/><rect x="82" y="24" width="24" height="8" rx="3" fill="#2d2a4a"/>'+
+  '<circle cx="116" cy="70" r="6" fill="#ffd84d" stroke="#2d2a4a" stroke-width="3"/>'+
+  '<path d="M112 88 L132 108 L112 108Z" fill="#ffd84d" stroke="#2d2a4a" stroke-width="3" stroke-linejoin="round"/>'+
+  '<rect x="6" y="84" width="108" height="22" rx="6" fill="#2d2a4a"/>'+
+  '<circle cx="30" cy="108" r="13" fill="#3b3a52"/><circle cx="30" cy="108" r="5" fill="#ccc"/>'+
+  '<circle cx="66" cy="111" r="10" fill="#3b3a52"/><circle cx="66" cy="111" r="4" fill="#ccc"/>'+
+  '<circle cx="96" cy="111" r="10" fill="#3b3a52"/><circle cx="96" cy="111" r="4" fill="#ccc"/></svg>';
+var PIP = '<svg class="pip" viewBox="0 0 24 24"><path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17l-5.9 3.3 1.3-6.5L2.5 9.3l6.6-.8z"/></svg>';
+
+function trainHTML(seq, opts){
+  opts = opts || {};
+  var h = '<div class="train" id="'+(opts.id || '')+'">';
+  seq.forEach(function(it, i){
+    var tint = opts.unit ? (Math.floor(i / opts.unit) % 2 ? ' tintB' : ' tintA') : '';
+    var load = it ? '<div class="load">'+itemSVG(it)+'</div>' : '<div class="load blank" data-pos="'+i+'">?</div>';
+    h += '<div class="car'+tint+'" data-i="'+i+'">'+carBody(CAR_COLORS[i % CAR_COLORS.length])+load+'</div>';
+  });
+  return h + '<div class="engine">'+ENGINE+'</div></div>';
+}
+
+/* ---------- sound ---------- */
+var ac = null;
+function audio(){
+  if(!ac){ try{ ac = new (window.AudioContext || window.webkitAudioContext)(); }catch(e){ ac = null; } }
+  if(ac && ac.state === 'suspended'){ try{ ac.resume(); }catch(e){} }
+  return ac;
+}
+function tone(f, d, t, type, vol){
+  if(!set.sound) return;
+  var c = audio(); if(!c) return;
+  try{
+    var o = c.createOscillator(), gn = c.createGain(), s = c.currentTime + (t || 0);
+    o.type = type || 'sine'; o.frequency.value = f;
+    gn.gain.setValueAtTime(vol || .16, s); gn.gain.exponentialRampToValueAtTime(.001, s + (d || .15));
+    o.connect(gn); gn.connect(c.destination); o.start(s); o.stop(s + (d || .15) + .05);
+  }catch(e){}
+}
+function okSnd(){ tone(660,.12,0,'triangle',.15); tone(880,.18,.08,'triangle',.15); }
+function noSnd(){ tone(300,.16,0,'sine',.12); tone(230,.2,.12,'sine',.12); }
+function tootSnd(){ tone(440,.28,0,'square',.05); tone(554,.28,0,'square',.05); tone(440,.4,.36,'square',.05); tone(554,.4,.36,'square',.05); }
+function winSnd(){ [523,659,784,1047,784,1047].forEach(function(f,i){ tone(f,.24,i*.12,'triangle',.15); }); }
+function tapSnd(){ tone(520,.08,0,'triangle',.12); }
+
+/* ---------- puzzle builder ---------- */
+function makeUnits(dim, n){
+  var cs = shuffle(CNAMES.slice()), ss = shuffle(SHAPES.slice()), u = [];
+  var fixedShape = pick(SHAPES), fixedColor = pick(CNAMES);
+  for(var i=0;i<n;i++){
+    if(dim === 'color') u.push({color:cs[i], shape:fixedShape});
+    else if(dim === 'shape') u.push({color:fixedColor, shape:ss[i]});
+    else u.push({color:cs[i], shape:ss[i]});
+  }
+  // a piece that is not in the pattern, but looks like it could be
+  var extras = [];
+  for(var j=n;j<n+3;j++){
+    if(dim === 'color') extras.push({color:cs[j], shape:fixedShape});
+    else if(dim === 'shape') extras.push({color:fixedColor, shape:ss[j % SHAPES.length]});
+    else extras.push({color:cs[j], shape:ss[j % SHAPES.length]});
+  }
+  return {units:u, extras:extras};
+}
+function same(a, b){ return a && b && a.color === b.color && a.shape === b.shape; }
+function buildPuzzle(L, lastKey, maxCars){
+  var key, tries = 0;
+  do { key = pick(L.pats); tries++; } while(key === lastKey && L.pats.length > 1 && tries < 5);
+  var pat = P[key], len = pat.length, kinds = Math.max.apply(null, pat) + 1;
+  var dim = pick(L.dims), mk = makeUnits(dim, kinds);
+  var total = Math.min(9, Math.max(len * 2 + 2, len * 3 - (len === 4 ? 3 : 0)));
+  if(len === 2) total = 7;
+  if(maxCars && total > maxCars) total = Math.max(6, maxCars);
+  var full = [];
+  for(var i=0;i<total;i++) full.push(mk.units[pat[i % len]]);
+  var blanks;
+  if(L.blank === 'end') blanks = [total - 1];
+  else if(L.blank === 'two') blanks = [total - 2, total - 1];
+  else blanks = [len + rnd(total - len)];
+  var opts = mk.units.slice();
+  var e = 0; while(opts.length < L.opts) opts.push(mk.extras[e++]);
+  return {key:key, len:len, full:full, blanks:blanks, opts:shuffle(opts.slice(0, Math.max(L.opts, opts.length)))};
+}
+
+/* ---------- start screen ---------- */
+function exStrip(L){
+  var pat = P[L.ex], mk = makeUnits(L.ex === 'AB' ? 'color' : 'both', Math.max.apply(null, pat) + 1), s = '';
+  var n = Math.min(7, pat.length * 2);
+  for(var i=0;i<n;i++){
+    var isBlank = L.exTwo ? i >= n - 2 : (L.exMid ? i === pat.length + 1 : i === n - 1);
+    s += isBlank ? '<b>?</b>' : itemSVG(mk.units[pat[i % pat.length]]);
+  }
+  return s;
+}
+function buildStart(){
+  var mk = makeUnits('color', 2), seq = [];
+  for(var i=0;i<5;i++) seq.push(i === 4 ? null : mk.units[i % 2]);
+  $('hero').innerHTML = trainHTML(seq);
+  $('levels').innerHTML = LEVELS.map(function(L, i){
+    return '<button class="lvl" data-l="'+i+'"><span class="ex">'+exStrip(L)+'</span>'+L.name+'<small>'+L.note+'</small></button>';
+  }).join('');
+  refreshStart();
+}
+function refreshStart(){
+  Array.prototype.forEach.call($('levels').querySelectorAll('.lvl'), function(b){ b.classList.toggle('sel', +b.getAttribute('data-l') === set.level); });
+}
+
+/* ---------- game ---------- */
+var g = null;
+function startGame(){
+  clearTimers(); audio();
+  g = {L:LEVELS[set.level], n:0, pz:null, shown:null, nextBlank:0, miss:0, lock:true, solved:[], lastKey:null};
+  $('start').classList.add('hidden'); $('party').classList.add('hidden'); $('game').classList.remove('hidden');
+  var p = ''; for(var k=0;k<PER_ROUND;k++) p += PIP; $('pips').innerHTML = p;
+  renderSound();
+  newPuzzle();
+}
+function sizeTrain(){
+  var t = document.querySelector('#trainwrap .train'); if(!t || !g || !g.pz) return;
+  var W = $('trainwrap').clientWidth - 16, H = $('game').clientHeight;
+  var cars = g.pz.full.length + 1.35;
+  var cw = Math.floor(Math.min(130, W / cars, H * .2));
+  t.style.setProperty('--cw', cw + 'px');
+}
+function newPuzzle(){
+  // on narrow screens use a shorter train so the cars stay big enough to see
+  var W = $('trainwrap').clientWidth - 16;
+  var pz = buildPuzzle(g.L, g.lastKey, Math.floor(W / 72 - 1.35));
+  g.pz = pz; g.lastKey = pz.key; g.nextBlank = 0; g.miss = 0;
+  g.shown = pz.full.map(function(it, i){ return pz.blanks.indexOf(i) >= 0 ? null : it; });
+  $('trainwrap').innerHTML = trainHTML(g.shown, {id:'train'});
+  sizeTrain();
+  var t = $('train'); t.classList.add('in');
+  markNext();
+  $('ask').textContent = g.L.blank === 'middle' ? 'What goes in the gap?' : (g.L.blank === 'two' ? 'What comes next? Fill both!' : 'What comes next?');
+  $('cheer').textContent = ''; $('cheer').className = 'cheer';
+  $('opts').innerHTML = pz.opts.map(function(it, i){ return '<button class="opt" data-o="'+i+'">'+itemSVG(it)+'</button>'; }).join('');
+  later(function(){ g.lock = false; }, 900);
+}
+function markNext(){
+  Array.prototype.forEach.call(document.querySelectorAll('#train .load.blank'), function(b){
+    b.classList.toggle('next', +b.getAttribute('data-pos') === g.pz.blanks[g.nextBlank]);
+  });
+}
+var PRAISE = ['Yes!','You got it!','Great pattern!','Choo choo!','Nice!'];
+function choose(o){
+  if(!g || g.lock) return;
+  var pz = g.pz, pos = pz.blanks[g.nextBlank], want = pz.full[pos], it = pz.opts[o];
+  if(same(it, want)){
+    okSnd();
+    var load = document.querySelector('#train .load.blank[data-pos="'+pos+'"]');
+    load.className = 'load fill'; load.removeAttribute('data-pos'); load.textContent = ''; load.innerHTML = itemSVG(it);
+    g.nextBlank++; g.miss = 0;
+    if(g.nextBlank < pz.blanks.length){ markNext(); $('cheer').textContent = 'One more!'; $('cheer').className = 'cheer'; return; }
+    g.lock = true;
+    $('cheer').textContent = pick(PRAISE); $('cheer').className = 'cheer';
+    var pip = $('pips').children[g.n]; if(pip) pip.classList.add('on');
+    g.n++;
+    later(function(){
+      tootSnd();
+      var t = $('train'); t.classList.remove('in'); void t.offsetWidth; t.classList.add('out');
+    }, 650);
+    later(function(){ if(g.n >= PER_ROUND) win(); else newPuzzle(); }, 2100);
+  } else {
+    noSnd(); g.miss++;
+    var b = $('opts').children[o]; b.classList.remove('nope'); void b.offsetWidth; b.classList.add('nope');
+    $('cheer').textContent = 'Look at the pattern again!'; $('cheer').className = 'cheer try';
+    if(g.miss === 2){
+      // hint: shade each repeat of the pattern so the repeating part stands out
+      Array.prototype.forEach.call(document.querySelectorAll('#train .car'), function(c){
+        var i = +c.getAttribute('data-i'); c.classList.add(Math.floor(i / pz.len) % 2 ? 'tintB' : 'tintA');
+      });
+    }
+  }
+}
+function renderSound(){
+  $('soundBtn').innerHTML = set.sound
+    ? '<svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 8a5 5 0 0 1 0 8M18.5 5.5a8.5 8.5 0 0 1 0 13" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>On'
+    : '<svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 9l5 6M21 9l-5 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Off';
+}
+function win(){
+  winSnd();
+  var seq = g.pz.full.slice(0, Math.min(6, g.pz.full.length));
+  $('partyTrain').innerHTML = trainHTML(seq);
+  var cols = ['#e5484d','#3d7cf0','#ffc83d','#22b07d','#9b5cff','#ff8a00'], cf = '';
+  for(var i=0;i<40;i++) cf += '<span style="left:'+(Math.random()*100)+'%;background:'+cols[i%cols.length]+';animation-duration:'+(2.5+Math.random()*3)+'s;animation-delay:'+(Math.random()*3)+'s"></span>';
+  $('confetti').innerHTML = cf;
+  $('nextBtn').classList.toggle('hidden', set.level >= LEVELS.length - 1);
+  $('party').classList.remove('hidden');
+}
+function goHome(){
+  clearTimers(); g = null;
+  ['game','party'].forEach(function(id){ $(id).classList.add('hidden'); });
+  $('start').classList.remove('hidden'); refreshStart(); window.scrollTo(0,0);
+}
+
+/* ---------- wiring ---------- */
+buildStart();
+$('levels').addEventListener('click', function(e){ var b = e.target.closest('.lvl'); if(!b) return; set.level = +b.getAttribute('data-l'); save(); refreshStart(); tapSnd(); });
+$('goBtn').addEventListener('click', startGame);
+$('opts').addEventListener('click', function(e){ var b = e.target.closest('.opt'); if(b) choose(+b.getAttribute('data-o')); });
+$('homeBtn').addEventListener('click', goHome);
+$('home2Btn').addEventListener('click', goHome);
+$('againBtn').addEventListener('click', startGame);
+$('nextBtn').addEventListener('click', function(){ if(set.level < LEVELS.length - 1){ set.level++; save(); } startGame(); });
+$('soundBtn').addEventListener('click', function(){ set.sound = !set.sound; save(); renderSound(); if(set.sound) tapSnd(); });
+window.addEventListener('resize', sizeTrain);
+window.addEventListener('orientationchange', function(){ setTimeout(sizeTrain, 300); });
+})();
+</script>
+</body>
+</html>
