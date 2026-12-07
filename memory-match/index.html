@@ -505,5 +505,6 @@ window.addEventListener('resize', layout);
 window.addEventListener('orientationchange', function(){ setTimeout(layout, 300); });
 })();
 </script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('../sw.js',{scope:'../'}).catch(function(){})</script>
 </body>
 </html>

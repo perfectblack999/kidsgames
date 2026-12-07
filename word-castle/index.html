@@ -499,5 +499,6 @@ $('#helloTxt').addEventListener('click',()=>{const v=window.prompt('What is your
 setHue(store.h);paintStars();route();
 }
 </script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('../sw.js',{scope:'../'}).catch(function(){})</script>
 </body>
 </html>

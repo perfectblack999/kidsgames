@@ -364,5 +364,6 @@ $('#back').addEventListener('click',goHome);$('#home2').addEventListener('click'
 renderHome();
 }
 </script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('../sw.js',{scope:'../'}).catch(function(){})</script>
 </body>
 </html>
