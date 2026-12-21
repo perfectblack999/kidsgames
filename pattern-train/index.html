@@ -79,6 +79,23 @@ h1{font-size:clamp(36px,6.5vw,64px);margin:6px 0 0;letter-spacing:1px;color:var(
 .opt svg{width:100%;height:100%}
 .opt.nope{animation:shake .45s}
 
+/* conductor mode: tap every car in order before the answers show */
+.modes{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
+.mode{background:#fff;border-radius:18px;padding:8px 18px;border:4px solid transparent;box-shadow:0 4px 0 rgba(0,0,0,.12);font-weight:800;font-size:clamp(17px,2.3vw,21px)}
+.mode small{display:block;font-size:.72em;opacity:.7;font-weight:700}
+.mode.sel{border-color:var(--accent);background:#fff0f0}
+.car.look::before{content:"";position:absolute;left:50%;margin-left:-15px;top:-34px;border:15px solid transparent;border-top:20px solid var(--accent);border-bottom:0;animation:point .6s ease-in-out infinite alternate}
+.car.look .load{animation:pulse 1.1s infinite}
+.car.done .load{box-shadow:0 0 0 max(3px,calc(var(--cw)*.04)) var(--ok)}
+.car.hop{animation:hop .3s}
+.opt{position:relative}
+.opts.closed .opt{background:#d9d5ea}
+.opts.closed .opt svg{visibility:hidden}
+.opts.closed .opt::after{content:"?";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:min(12vmin,70px);font-weight:900;color:#a49cc4}
+.pip.hat path{fill:#3d7cf0;stroke:#2d2a4a;stroke-width:1.5}
+.pip.hat .badge{fill:#ffd84d}
+.party-note{position:absolute;top:20%;left:0;right:0;text-align:center;font-size:clamp(20px,3.4vw,34px);font-weight:900;color:#2d5fc4;z-index:3}
+
 /* ---------- party ---------- */
 #party{position:fixed;inset:0;z-index:10;overflow:hidden;background:radial-gradient(circle at 50% 40%,#fffbe8,#e6f6ff 60%,#d8f2c9)}
 .party-title{position:absolute;top:5%;left:0;right:0;text-align:center;font-size:clamp(36px,7vw,76px);font-weight:900;
@@ -92,6 +109,8 @@ h1{font-size:clamp(36px,6.5vw,64px);margin:6px 0 0;letter-spacing:1px;color:var(
 .confetti span{position:absolute;top:-30px;width:12px;height:18px;border-radius:3px;animation:fall linear infinite}
 
 @keyframes pop{0%{transform:scale(.4)}60%{transform:scale(1.2)}100%{transform:scale(1)}}
+@keyframes hop{50%{transform:translateY(-14px)}}
+@keyframes point{to{transform:translateY(8px)}}
 @keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-12px)}40%{transform:translateX(12px)}60%{transform:translateX(-8px)}80%{transform:translateX(8px)}}
 @keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
 @keyframes roll-in{0%{transform:translateX(-120vw)}100%{transform:translateX(0)}}
@@ -110,6 +129,12 @@ h1{font-size:clamp(36px,6.5vw,64px);margin:6px 0 0;letter-spacing:1px;color:var(
   <div class="hero" id="hero"></div>
   <div class="q">Pick a level</div>
   <div class="levels" id="levels"></div>
+  <div class="q">Check the cars first?</div>
+  <div class="modes" id="modes">
+    <button class="mode" data-m="show">Show me<small>tap each car, then pick</small></button>
+    <button class="mode" data-m="self">I'll remember<small>check first, win a hat</small></button>
+    <button class="mode" data-m="off">Off<small>pick right away</small></button>
+  </div>
   <button class="go" id="goBtn">Go!</button>
 </div>
 
@@ -133,6 +158,7 @@ h1{font-size:clamp(36px,6.5vw,64px);margin:6px 0 0;letter-spacing:1px;color:var(
 <div id="party" class="hidden">
   <div class="confetti" id="confetti"></div>
   <div class="party-title">Pattern pro!</div>
+  <div class="party-note" id="partyNote"></div>
   <div class="party-train" id="partyTrain"></div>
   <div class="party-btns">
     <button class="go next" id="nextBtn">Next level</button>
@@ -160,10 +186,13 @@ var CNAMES = Object.keys(COLORS);
 var SHAPES = ['circle','square','triangle','star','heart'];
 var CAR_COLORS = ['#ff9f9f','#9fd0ff','#ffd27a','#a8e6b0','#cdb4ff'];
 
-var set = {level:0, sound:true};
+// check: 'show' hides the answers until every car is tapped in order,
+// 'self' leaves it to the kid to remember, 'off' is the plain game
+var set = {level:0, sound:true, check:'show'};
 try{
   var sv = JSON.parse(localStorage.getItem('patterntrain') || '{}');
   if(sv.level !== undefined) set.level = sv.level; if(sv.sound !== undefined) set.sound = sv.sound;
+  if(['show','self','off'].indexOf(sv.check) >= 0) set.check = sv.check;
 }catch(e){}
 if(!LEVELS[set.level]) set.level = 0;
 function save(){ try{ localStorage.setItem('patterntrain', JSON.stringify(set)); }catch(e){} }
@@ -222,6 +251,7 @@ var ENGINE = '<svg viewBox="0 0 135 124" xmlns="http://www.w3.org/2000/svg">'+
   '<circle cx="66" cy="111" r="10" fill="#3b3a52"/><circle cx="66" cy="111" r="4" fill="#ccc"/>'+
   '<circle cx="96" cy="111" r="10" fill="#3b3a52"/><circle cx="96" cy="111" r="4" fill="#ccc"/></svg>';
 var PIP = '<svg class="pip" viewBox="0 0 24 24"><path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17l-5.9 3.3 1.3-6.5L2.5 9.3l6.6-.8z"/></svg>';
+var HAT = '<svg class="pip on hat" viewBox="0 0 24 24"><path d="M3 7 Q12 1 21 7 L19 14 H5Z"/><path d="M4 14 H20 Q21 19 12 19 Q3 19 4 14Z"/><circle class="badge" cx="12" cy="9.5" r="2.4"/></svg>';
 
 function trainHTML(seq, opts){
   opts = opts || {};
@@ -255,6 +285,8 @@ function okSnd(){ tone(660,.12,0,'triangle',.15); tone(880,.18,.08,'triangle',.1
 function noSnd(){ tone(300,.16,0,'sine',.12); tone(230,.2,.12,'sine',.12); }
 function tootSnd(){ tone(440,.28,0,'square',.05); tone(554,.28,0,'square',.05); tone(440,.4,.36,'square',.05); tone(554,.4,.36,'square',.05); }
 function winSnd(){ [523,659,784,1047,784,1047].forEach(function(f,i){ tone(f,.24,i*.12,'triangle',.15); }); }
+var NOTES = [523, 784, 659];  // each piece in the pattern has its own note, so the pattern can be heard
+function carSnd(k){ tone(NOTES[k] || 523, .3, 0, 'triangle', .18); }
 function tapSnd(){ tone(520,.08,0,'triangle',.12); }
 
 /* ---------- puzzle builder ---------- */
@@ -292,7 +324,7 @@ function buildPuzzle(L, lastKey, maxCars){
   else blanks = [len + rnd(total - len)];
   var opts = mk.units.slice();
   var e = 0; while(opts.length < L.opts) opts.push(mk.extras[e++]);
-  return {key:key, len:len, full:full, blanks:blanks, opts:shuffle(opts.slice(0, Math.max(L.opts, opts.length)))};
+  return {key:key, len:len, full:full, blanks:blanks, units:mk.units, opts:shuffle(opts.slice(0, Math.max(L.opts, opts.length)))};
 }
 
 /* ---------- start screen ---------- */
@@ -316,13 +348,14 @@ function buildStart(){
 }
 function refreshStart(){
   Array.prototype.forEach.call($('levels').querySelectorAll('.lvl'), function(b){ b.classList.toggle('sel', +b.getAttribute('data-l') === set.level); });
+  Array.prototype.forEach.call($('modes').children, function(b){ b.classList.toggle('sel', b.getAttribute('data-m') === set.check); });
 }
 
 /* ---------- game ---------- */
 var g = null;
 function startGame(){
   clearTimers(); audio();
-  g = {L:LEVELS[set.level], n:0, pz:null, shown:null, nextBlank:0, miss:0, lock:true, solved:[], lastKey:null};
+  g = {L:LEVELS[set.level], n:0, pz:null, shown:null, nextBlank:0, miss:0, lock:true, solved:[], lastKey:null, step:0, gate:false, picked:false, hats:0};
   $('start').classList.add('hidden'); $('party').classList.add('hidden'); $('game').classList.remove('hidden');
   var p = ''; for(var k=0;k<PER_ROUND;k++) p += PIP; $('pips').innerHTML = p;
   renderSound();
@@ -339,16 +372,49 @@ function newPuzzle(){
   // on narrow screens use a shorter train so the cars stay big enough to see
   var W = $('trainwrap').clientWidth - 16;
   var pz = buildPuzzle(g.L, g.lastKey, Math.floor(W / 72 - 1.35));
-  g.pz = pz; g.lastKey = pz.key; g.nextBlank = 0; g.miss = 0;
+  g.pz = pz; g.lastKey = pz.key; g.nextBlank = 0; g.miss = 0; g.picked = false;
   g.shown = pz.full.map(function(it, i){ return pz.blanks.indexOf(i) >= 0 ? null : it; });
   $('trainwrap').innerHTML = trainHTML(g.shown, {id:'train'});
   sizeTrain();
   var t = $('train'); t.classList.add('in');
   markNext();
-  $('ask').textContent = g.L.blank === 'middle' ? 'What goes in the gap?' : (g.L.blank === 'two' ? 'What comes next? Fill both!' : 'What comes next?');
   $('cheer').textContent = ''; $('cheer').className = 'cheer';
   $('opts').innerHTML = pz.opts.map(function(it, i){ return '<button class="opt" data-o="'+i+'">'+itemSVG(it)+'</button>'; }).join('');
+  startCheck(set.check === 'show');
   later(function(){ g.lock = false; }, 900);
+}
+/* ---------- checking the cars ---------- */
+function carEl(i){ return document.querySelector('#train .car[data-i="'+i+'"]'); }
+function toCheck(){ var a = []; g.shown.forEach(function(it, i){ if(it) a.push(i); }); return a; }
+function startCheck(gate){
+  g.step = 0; g.gate = gate;
+  $('opts').classList.toggle('closed', gate);
+  Array.prototype.forEach.call(document.querySelectorAll('#train .car'), function(c){ c.classList.remove('done','look'); });
+  if(gate){ $('ask').textContent = 'Tap each car and say it!'; pointNext(); }
+  else setAsk();
+}
+function setAsk(){
+  $('ask').textContent = g.L.blank === 'middle' ? 'What goes in the gap?' : (g.L.blank === 'two' && g.nextBlank === 0 ? 'What comes next? Fill both!' : 'What comes next?');
+}
+function pointNext(){
+  var next = toCheck()[g.step];
+  Array.prototype.forEach.call(document.querySelectorAll('#train .car'), function(c){ c.classList.toggle('look', g.gate && +c.getAttribute('data-i') === next); });
+}
+function hop(c){ c.classList.remove('hop'); void c.offsetWidth; c.classList.add('hop'); }
+function tapCar(i){
+  if(!g || g.lock || set.check === 'off' || !g.shown[i]) return;
+  var list = toCheck(), c = carEl(i);
+  if(g.gate && list.indexOf(i) > g.step){ hop(carEl(list[g.step])); return; }  // skipped ahead: show which car is next
+  for(var k=0;k<g.pz.units.length;k++) if(same(g.pz.units[k], g.shown[i])) carSnd(k);
+  hop(c);
+  if(list[g.step] !== i) return;
+  c.classList.add('done'); g.step++;
+  if(!g.gate) return;
+  pointNext();
+  if(g.step >= list.length) later(function(){
+    g.gate = false; $('opts').classList.remove('closed'); setAsk(); okSnd();
+    $('cheer').textContent = 'All aboard! Now pick.'; $('cheer').className = 'cheer';
+  }, 500);
 }
 function markNext(){
   Array.prototype.forEach.call(document.querySelectorAll('#train .load.blank'), function(b){
@@ -358,16 +424,22 @@ function markNext(){
 var PRAISE = ['Yes!','You got it!','Great pattern!','Choo choo!','Nice!'];
 function choose(o){
   if(!g || g.lock) return;
+  if(g.gate){  // answers are still hidden: send them back to the cars
+    var nx = carEl(toCheck()[g.step]); if(nx) hop(nx);
+    $('cheer').textContent = 'Check the cars first!'; $('cheer').className = 'cheer try';
+    return;
+  }
+  if(!g.picked){ g.picked = true; g.hat = set.check === 'self' && g.step >= toCheck().length; }
   var pz = g.pz, pos = pz.blanks[g.nextBlank], want = pz.full[pos], it = pz.opts[o];
   if(same(it, want)){
     okSnd();
     var load = document.querySelector('#train .load.blank[data-pos="'+pos+'"]');
     load.className = 'load fill'; load.removeAttribute('data-pos'); load.textContent = ''; load.innerHTML = itemSVG(it);
-    g.nextBlank++; g.miss = 0;
+    g.shown[pos] = it; g.nextBlank++; g.miss = 0;
     if(g.nextBlank < pz.blanks.length){ markNext(); $('cheer').textContent = 'One more!'; $('cheer').className = 'cheer'; return; }
     g.lock = true;
-    $('cheer').textContent = pick(PRAISE); $('cheer').className = 'cheer';
-    var pip = $('pips').children[g.n]; if(pip) pip.classList.add('on');
+    $('cheer').textContent = g.hat ? 'You checked first!' : pick(PRAISE); $('cheer').className = 'cheer';
+    var pip = $('pips').children[g.n]; if(pip){ if(g.hat){ pip.outerHTML = HAT; g.hats++; } else pip.classList.add('on'); }
     g.n++;
     later(function(){
       tootSnd();
@@ -378,6 +450,7 @@ function choose(o){
     noSnd(); g.miss++;
     var b = $('opts').children[o]; b.classList.remove('nope'); void b.offsetWidth; b.classList.add('nope');
     $('cheer').textContent = 'Look at the pattern again!'; $('cheer').className = 'cheer try';
+    if(set.check !== 'off') startCheck(true);  // a wrong guess means checking the cars again
     if(g.miss === 2){
       // hint: shade each repeat of the pattern so the repeating part stands out
       Array.prototype.forEach.call(document.querySelectorAll('#train .car'), function(c){
@@ -393,6 +466,7 @@ function renderSound(){
 }
 function win(){
   winSnd();
+  $('partyNote').textContent = set.check === 'self' ? 'You checked first ' + g.hats + ' out of ' + PER_ROUND + ' times!' : '';
   var seq = g.pz.full.slice(0, Math.min(6, g.pz.full.length));
   $('partyTrain').innerHTML = trainHTML(seq);
   var cols = ['#e5484d','#3d7cf0','#ffc83d','#22b07d','#9b5cff','#ff8a00'], cf = '';
@@ -410,6 +484,8 @@ function goHome(){
 /* ---------- wiring ---------- */
 buildStart();
 $('levels').addEventListener('click', function(e){ var b = e.target.closest('.lvl'); if(!b) return; set.level = +b.getAttribute('data-l'); save(); refreshStart(); tapSnd(); });
+$('modes').addEventListener('click', function(e){ var b = e.target.closest('.mode'); if(!b) return; set.check = b.getAttribute('data-m'); save(); refreshStart(); tapSnd(); });
+$('trainwrap').addEventListener('click', function(e){ var c = e.target.closest('.car'); if(c) tapCar(+c.getAttribute('data-i')); });
 $('goBtn').addEventListener('click', startGame);
 $('opts').addEventListener('click', function(e){ var b = e.target.closest('.opt'); if(b) choose(+b.getAttribute('data-o')); });
 $('homeBtn').addEventListener('click', goHome);
