@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Backtrack</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* IDEA: a driver loses a toy. Go back over each stop (did I have it here?), then work out where it was left:
+   the last place it was seen, just before the first place it was missing. No losing, no timer.
+   LEVELS: 1 three rooms, marks stay up. 2 four or five rooms, marks disappear. 3 a spoken story, nothing to watch. */
+:root{--bg:#d9f0ff;--card:#fffdf6;--ink:#23304a;--edge:#a9cbe4;--go:#e8553e;--goD:#a8331f;--yes:#1f9d55;--yesD:#126638;--no:#d63a4a;--noD:#93202d;--sun:#ffcf3f;--soft:#52627a}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.4 Fredoka,"Trebuchet MS",system-ui,sans-serif;overflow-x:hidden;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;border:0}
+button:focus-visible{outline:4px solid var(--go);outline-offset:3px}
+[hidden]{display:none!important}
+h1,h2{margin:0;line-height:1.1}
+svg{display:block}
+
+.home{max-width:960px;margin:0 auto;padding:22px max(4vw,16px) 40px}
+.allg{display:inline-flex;align-items:center;min-height:44px;font-weight:600;color:#1d4e89;text-decoration:none}
+.home h1{font-size:clamp(40px,7vw,60px);font-weight:700;color:var(--go)}
+.home .sub{margin:6px 0 22px;font-size:20px;color:var(--soft)}
+.home h2{font-size:21px;font-weight:600;margin:0 0 10px}
+.row{margin-bottom:26px}
+.drv,.lvls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.pickb{background:var(--card);border-radius:22px;box-shadow:0 6px 0 var(--edge);padding:12px;font-size:21px;font-weight:600}
+.pickb svg{width:100%;max-width:190px;margin:0 auto 4px}
+.pickb small{display:block;font-size:15px;font-weight:500;color:var(--soft)}
+.pickb.on{outline:5px solid var(--yes);outline-offset:2px}
+.big{min-height:72px;padding:0 44px;border-radius:24px;background:var(--go);color:#fff;font-size:28px;font-weight:700;box-shadow:0 7px 0 var(--goD)}
+.big.alt{background:var(--card);color:var(--ink);box-shadow:0 7px 0 var(--edge)}
+.pickb:active,.big:active,.yn:active,.pill:active{transform:translateY(4px)}
+
+#game{height:100vh;height:100dvh;display:flex;flex-direction:column}
+.bar{flex:none;display:flex;align-items:center;gap:10px;padding:6px 12px;background:var(--ink);color:#fff}
+.bar button{background:none;min-height:44px;padding:0 10px;font-weight:600}
+.stars{display:flex;gap:6px;margin:0 auto}
+.stars svg{width:28px;height:28px}
+.stars path{fill:none;stroke:#8fa2c4;stroke-width:2}
+.stars .on path{fill:var(--sun);stroke:var(--sun)}
+.play{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px;padding:10px;width:100%;max-width:1300px;margin:0 auto}
+.say{flex:none;display:flex;align-items:center;justify-content:center;min-height:52px;background:var(--card);border-radius:20px;box-shadow:0 4px 0 var(--edge);padding:8px 18px;font-size:clamp(21px,3.4vw,30px);font-weight:600;line-height:1.2;text-align:center}
+.board{flex:1;min-height:0}
+.board svg{width:100%;height:100%}
+.acts{flex:none;min-height:86px;display:flex;gap:16px;justify-content:center;align-items:center;flex-wrap:wrap}
+.yn{min-width:132px;min-height:76px;border-radius:24px;color:#fff;font-size:30px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:10px}
+.yn svg{width:36px;height:36px}
+.yn.y{background:var(--yes);box-shadow:0 7px 0 var(--yesD)}
+.yn.n{background:var(--no);box-shadow:0 7px 0 var(--noD)}
+.pill{min-height:60px;padding:0 20px;border-radius:999px;background:var(--card);box-shadow:0 5px 0 var(--edge);font-size:19px;font-weight:600;display:inline-flex;align-items:center;gap:8px}
+.pill svg{width:28px;height:28px}
+
+.truck{transition:transform var(--t,1.3s) cubic-bezier(.45,.05,.5,1)}
+.truck.quick{transition:none}
+.dark{opacity:0;transition:opacity .35s;pointer-events:none}
+.dark.on{opacity:1}
+.dim{opacity:0;transition:opacity .3s;pointer-events:none}
+.dim.on{opacity:.45}
+.ring{fill:none;stroke:var(--sun);stroke-width:9;opacity:0;pointer-events:none}
+.ring.on{opacity:1;animation:blink 1s infinite}
+.arrow{opacity:0;pointer-events:none}
+.arrow.on{opacity:1;animation:bounce .5s infinite alternate}
+.mark{pointer-events:none;animation:pop .4s;transform-box:fill-box;transform-origin:center}
+.found{animation:pop .6s;transform-box:fill-box;transform-origin:center bottom}
+.hit{fill:transparent;cursor:pointer;outline:none}
+.hit:focus-visible{stroke:var(--go);stroke-width:6}
+.ghost{animation:pop .3s;transform-box:fill-box;transform-origin:center}
+
+.done{align-items:center;justify-content:center;text-align:center;gap:20px;overflow:auto}
+.done h2{font-size:clamp(32px,6vw,52px);color:var(--yes)}
+.done .tr{width:min(300px,60vw)}
+.two{display:flex;gap:16px;flex-wrap:wrap;justify-content:center}
+.tip{max-width:560px;margin:0;font-size:17px;color:var(--soft)}
+.cf{position:fixed;top:-20px;width:12px;height:18px;border-radius:3px;animation:fall 2.8s linear forwards;pointer-events:none;z-index:9}
+
+@keyframes blink{50%{opacity:.35}}
+@keyframes bounce{to{transform:translateY(9px)}}
+@keyframes pop{0%{transform:scale(.2)}65%{transform:scale(1.2)}100%{transform:scale(1)}}
+@keyframes fall{to{transform:translateY(110vh) rotate(540deg)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+@media(max-height:700px) and (min-width:700px){.home{padding-top:8px}.home .sub{margin-bottom:10px}.home h1{font-size:40px}.row{margin-bottom:16px}.pickb svg{max-width:130px}.pickb{padding:8px}}
+@media(max-width:560px){.pickb{font-size:18px;padding:8px}.pickb small{font-size:13px}.yn{min-width:112px}.acts{gap:10px}}
+</style>
+</head>
+<body>
+
+<section class="home" id="home">
+ <a class="allg" href="../">All games</a>
+ <h1>Backtrack</h1>
+ <p class="sub">A toy got lost! Go back over each stop and work out where it is.</p>
+ <div class="row"><h2>Pick a driver</h2><div class="drv" id="drv"></div></div>
+ <div class="row"><h2>Pick a level</h2><div class="lvls" id="lvls"></div></div>
+ <button class="big" id="go">Play!</button>
+</section>
+
+<section id="game" hidden>
+ <div class="bar"><button id="back">Home</button><div class="stars" id="stars"></div><button id="snd"></button></div>
+ <div class="play" id="playing">
+  <div class="say" id="say"></div>
+  <div class="board" id="board"></div>
+  <div class="acts" id="acts"></div>
+ </div>
+ <div class="play done" id="done" hidden>
+  <h2>You solved 5 cases!</h2>
+  <div class="tr" id="doneTruck"></div>
+  <div class="two"><button class="big" id="next">Next level</button><button class="big alt" id="again">Play again</button><button class="big alt" id="home2">Home</button></div>
+  <p class="tip">Grown-ups: when something goes missing at home, ask the same two questions. Where did you last have it? Where did you first see it was gone?</p>
+ </div>
+</section>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const one=a=>a[Math.random()*a.length|0];
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const CASES=5;
+
+/* ---------- words. tools/backtrack_clips.py records every line below, so rerun it after a change ---------- */
+const ROOMS={"kitchen":"kitchen","bedroom":"bedroom","playroom":"playroom","bathroom":"bathroom","garage":"garage","living":"living room","yard":"backyard"};
+const TOYS={"ball":"ball","bear":"bear","dino":"dinosaur","duck":"duck","rocket":"rocket","drum":"drum"};
+const ROOMSAY={"r":"The {}!","d":"Did I have it when I got to the {}?","b":"Did I have it when I went back to the {}?","had":"I had it in the {}.","not":"When I got to the {}, it was gone."};
+const TOYSAY={"gone":"Oh no! My {} is gone!","found":"My {}! You found it!"};
+const SAY={"watch":"Watch me drive. Keep your eye on my toy!","listen":"Listen to my story.","rewind":"Let's go back, one stop at a time. Tap the room with the arrow.","taproom":"Tap the next room.","yes":"Yes! I still had it.","no":"Right. It was gone.","look":"Let's look again.","hear":"Let's listen again.","where":"So where did I leave it? Tap the room!","early":"Not here. I still had it after this room.","late":"Not here. It was already gone when I got here.","because":"I had it when I got here. It was gone at the next stop. So I left it here!","praise0":"Great thinking!","praise1":"You solved it!","praise2":"Super detective!","done":"You solved five cases! Great detective work!"};
+/* level 3 stories. Each line is [room, did I have it, what I say] */
+const STORIES=[
+{"id":"s1","toy":"ball","steps":[["bedroom",1,"I had my ball in the bedroom."],["playroom",1,"Then I went to the playroom, and I bounced my ball."],["bedroom",0,"Then I went back to the bedroom, and I had no ball!"]]},
+{"id":"s2","toy":"bear","steps":[["living",1,"I hugged my bear in the living room."],["kitchen",0,"I went to the kitchen to get a snack, and my bear was gone!"],["bathroom",0,"Then I washed my hands in the bathroom. Still no bear."]]},
+{"id":"s3","toy":"duck","steps":[["bathroom",1,"My duck splashed with me in the bathroom."],["bedroom",1,"I took my duck to the bedroom and got dressed."],["kitchen",0,"I went to the kitchen to eat. I looked for my duck, but it was not with me."]]},
+{"id":"s4","toy":"rocket","steps":[["garage",1,"I flew my rocket in the garage."],["yard",1,"I ran out to the backyard with my rocket."],["living",1,"I went to the living room, and I flew my rocket over the couch."],["bedroom",0,"At bedtime, I went to the bedroom. I did not have my rocket!"]]},
+{"id":"s5","toy":"dino","steps":[["playroom",1,"My dinosaur stomped around the playroom."],["kitchen",1,"I gave my dinosaur a snack in the kitchen."],["yard",0,"I went to the backyard to play, but I had no dinosaur!"],["garage",0,"Then I went to the garage. Still no dinosaur."]]},
+{"id":"s6","toy":"drum","steps":[["living",1,"I played my drum in the living room."],["garage",0,"I went to the garage. It was so quiet. I had no drum!"],["playroom",0,"Then I went to the playroom. Still no drum."]]},
+{"id":"s7","toy":"ball","steps":[["yard",1,"I kicked my ball in the backyard."],["bathroom",1,"I washed my ball in the bathroom."],["living",1,"I rolled my ball in the living room."],["yard",0,"I went back to the backyard to kick my ball, but I did not have it."]]},
+{"id":"s8","toy":"bear","steps":[["bedroom",1,"I woke up with my bear in the bedroom."],["bathroom",1,"I brushed my teeth in the bathroom, and my bear watched me."],["bedroom",0,"I went back to the bedroom to make my bed, and I had no bear!"]]}
+];
+for(const t in ROOMSAY)for(const k in ROOMS)SAY[t+'_'+k]=ROOMSAY[t].replace('{}',ROOMS[k]);
+for(const t in TOYSAY)for(const k in TOYS)SAY[t+'_'+k]=TOYSAY[t].replace('{}',TOYS[k]);
+STORIES.forEach(s=>s.steps.forEach((x,i)=>SAY[s.id+'_'+i]=x[2]));
+
+/* ---------- saved settings, on this device only ---------- */
+const LV=[['Watch','3 rooms'],['Remember','4 or 5 rooms'],['Listen','Solve a story']];
+let set={lv:0,drv:'fox',sound:true};
+try{Object.assign(set,JSON.parse(localStorage.getItem('backtrack')||'{}'))}catch(e){}
+if(!LV[set.lv])set.lv=0;
+const store=()=>{try{localStorage.setItem('backtrack',JSON.stringify(set))}catch(e){}};
+
+/* ---------- voice: recorded clips through Web Audio, device voice only as a fallback ---------- */
+let vac=null,vsrc=null,tok=0;const vbuf={};
+const vctx=()=>{try{vac=vac||new(window.AudioContext||window.webkitAudioContext)();if(vac.state==='suspended')vac.resume()}catch(e){}return vac};
+document.addEventListener('pointerdown',vctx,true);
+const load=k=>vbuf[k]||(vbuf[k]=(async()=>{try{const r=await fetch('audio/'+k+'.mp3');if(!r.ok)throw 0;const ab=await r.arrayBuffer(),a=vctx();return await new Promise((ok,no)=>a.decodeAudioData(ab,ok,no))}catch(e){delete vbuf[k];return null}})());
+const playBuf=b=>new Promise(res=>{let d=false;const fin=()=>{if(!d){d=true;res()}};try{const a=vctx(),s=a.createBufferSource();s.buffer=b;s.connect(a.destination);s.onended=fin;vsrc=s;s.start();setTimeout(fin,b.duration*1000+400)}catch(e){fin()}});
+function tts(p){return new Promise(res=>{let d=false;const fin=()=>{if(!d){d=true;res()}};if(window.speechSynthesis)try{const u=new SpeechSynthesisUtterance(p);u.lang='en-US';u.rate=.85;u.onend=fin;speechSynthesis.speak(u)}catch(e){}setTimeout(fin,700+p.length*65)})}
+function hush(){tok++;try{vsrc&&vsrc.stop()}catch(e){}vsrc=null;try{speechSynthesis.cancel()}catch(e){}}
+/* say lines one after another; each shows on screen while it plays */
+async function say(...keys){
+ hush();const t=tok;if(set.sound)keys.forEach(load);
+ for(const k of keys){
+  $('#say').textContent=SAY[k];
+  if(set.sound){const b=await load(k);if(t!==tok)return;if(b)await playBuf(b);else await tts(SAY[k])}
+  else await wait(700+SAY[k].length*55);
+  if(t!==tok)return;await wait(140);if(t!==tok)return}
+}
+
+/* ---------- sounds ---------- */
+function tone(f,d,type='sine',v=.12,when=0,f2){if(!set.sound)return;try{const ac=vctx(),t=ac.currentTime+when,o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d+.05)}catch(e){}}
+const ding=()=>{tone(660,.18,'triangle');tone(990,.3,'triangle',.1,.1)};
+const bloop=()=>tone(320,.25,'triangle',.12,0,170);
+const tick=()=>tone(700,.08,'triangle',.1);
+const vroom=()=>tone(90,.9,'sawtooth',.035,0,150);
+const playing=()=>[500,620,560,700].forEach((f,i)=>tone(f,.12,'triangle',.07,i*.15));
+const tada=()=>[523,659,784,1047].forEach((f,i)=>tone(f,.4,'triangle',.12,i*.12));
+
+/* ---------- drawing ---------- */
+const INK='#23304a';
+const st=(w=3)=>`stroke="${INK}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"`;
+const R=(x,y,w,h,f,r=4,s=3)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${f}" ${s?st(s):''}/>`;
+const C=(x,y,r,f,s=3)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}" ${s?st(s):''}/>`;
+const P=(d,f,s=3)=>`<path d="${d}" fill="${f}" ${s?st(s):''}/>`;
+/* toys stand on 0,0 and are about 44 tall */
+const TOY={
+ ball:C(0,-21,20,'#ff5a4f')+P('M-19 -26Q0 -14 19 -26M-19 -16Q0 -4 19 -16','none')+P('M-5 -40Q8 -21 -5 -2','none',2),
+ bear:C(-12,-38,7,'#b9793f')+C(12,-38,7,'#b9793f')+`<ellipse cx="0" cy="-11" rx="15" ry="12" fill="#b9793f" ${st()}/>`+C(0,-29,15,'#c98a4d')+`<ellipse cx="0" cy="-24" rx="7" ry="5" fill="#f6dfbd"/>`+C(-6,-32,2,INK,0)+C(6,-32,2,INK,0)+C(0,-26,2.2,INK,0),
+ dino:P('M-26 -6Q-14 -8 -10 -20Q-6 -30 2 -30V-40Q4 -48 16 -46Q26 -44 24 -34Q22 -30 12 -30Q16 -12 10 0H2V-8H-6V0H-14V-8Q-20 -4 -26 -6Z','#4fbf6b')+P('M-9 -24l-6 -6l1 9M-2 -31l-6 -7l0 9','#ffcf3f',2)+C(15,-39,2.4,INK,0),
+ duck:P('M-24 -20Q-18 -12 -6 -18Q0 -20 2 -26Q-2 -44 12 -44Q26 -42 22 -28Q24 -4 0 -2Q-24 -2 -24 -20Z','#ffd83d')+P('M23 -35l11 3l-11 5Z','#ff8a1e',2.5)+C(14,-35,2.5,INK,0)+P('M-10 -14Q0 -4 10 -14','none',2.5),
+ rocket:P('M-12 -12L-20 0H-8ZM12 -12L20 0H8Z','#ff5a4f')+P('M-11 0V-24Q-10 -40 0 -48Q10 -40 11 -24V0Z','#f4f7fb')+P('M-9 -34Q-6 -43 0 -48Q6 -43 9 -34Z','#ff5a4f')+C(0,-22,5.5,'#5cc3f2'),
+ drum:R(-20,-26,40,26,'#8f5bd6',5)+P('M-20 -20L-10 -4L0 -20L10 -4L20 -20','none',2.5)+`<ellipse cx="0" cy="-27" rx="20" ry="7" fill="#fff3d6" ${st()}/>`+P('M-6 -30L-20 -46M6 -30L20 -46','none',4)
+};
+const DRV={
+ fox:{n:'Fox',t:'#e63946',c:'#f28a35',l:'#fff',ear:'M-13 -9L-13 -25L-2 -15ZM13 -9L13 -25L2 -15Z'},
+ cat:{n:'Cat',t:'#8f5bd6',c:'#9aa7ba',l:'#fff',ear:'M-14 -8L-12 -22L-2 -15ZM14 -8L12 -22L2 -15Z'},
+ bear:{n:'Bear',t:'#2f8fe0',c:'#a56a38',l:'#f4d9b3',ear:'M-16 -11A6 6 0 1 1 -6 -17ZM16 -11A6 6 0 1 0 6 -17Z'}
+};
+/* monster truck, centered on x 0, wheels on y 0, open bed at the back for the toy */
+function truckArt(d,toy){const D=DRV[d];
+ return P('M-34 -34L-20 -18M34 -34L20 -18M-34 -18H34','none',5)
+ +`<g class="cargo">${toy?`<g transform="translate(-34 -49)">${TOY[toy]}</g>`:''}</g>`
+ +`<g transform="translate(16 -70)">${P(D.ear,D.c,2.5)}${C(0,0,15,D.c,2.5)}<ellipse cx="0" cy="6" rx="9" ry="6.5" fill="${D.l}"/>${C(-5,-3,2.3,INK,0)}${C(5,-3,2.3,INK,0)}${C(0,3,2.2,INK,0)}<path d="M-4 7Q0 11 4 7" fill="none" ${st(1.8)}/></g>`
+ +P('M-62 -54H-4L0 -62H32L42 -50L60 -46V-30H-62Z',D.t)
+ +P('M-56 -40H54','none',2.5)+R(50,-45,9,9,'#ffe680',2,2)
+ +[-36,36].map(x=>C(x,-20,20,'#2d3142')+C(x,-20,9,'#d5dce6')+C(x,-20,3,INK,0)).join('')}
+/* rooms are 200 by 190, floor starts at 142 */
+const wall=(w,f)=>`<rect width="200" height="190" fill="${w}"/><rect y="142" width="200" height="48" fill="${f}"/><path d="M0 142H200" ${st(2)} opacity=".4"/>`;
+const ROOM={
+ kitchen:wall('#ffe9b8','#e3b778')+R(12,34,46,108,'#f4f8fb')+P('M12 76H58M50 48v16M50 88v18','none')+R(74,94,114,48,'#e8895a')+R(70,86,122,11,'#fff',3)+C(112,118,3,INK,0)+C(150,118,3,INK,0)+P('M131 98v44','none',2)+P('M92 86V68H120V86ZM120 74h14','#8fb7d9')+R(146,20,42,34,'#bfe6ff'),
+ bedroom:wall('#d8d3fb','#b89ad0')+P('M74 44H124V84H74ZM99 44V84M74 64H124','#fff6c9')+R(14,72,12,70,'#a86a3a')+R(24,106,136,36,'#6f8df0',8)+R(28,92,44,22,'#fff',9)+R(156,98,10,44,'#a86a3a')+C(178,34,10,'#ffe680',2.5),
+ playroom:wall('#c8f0dc','#f4c26a')+R(16,112,30,30,'#ff6b5e')+R(46,112,30,30,'#4aa3ff')+R(31,82,30,30,'#ffcf3f')+P('M104 142L144 62L184 142Z','#ff9a5a')+P('M130 142L144 88L158 142Z','#fff3d6')+P('M144 62V44L160 51L144 57','#ff5fa2',2.5)+P('M20 40Q40 14 60 40Q80 14 100 40','none',4),
+ bathroom:wall('#c4ecf5','#e8f1f5')+P('M0 47H200M0 94H200M50 0V142M150 0V142','none',1)+C(150,48,22,'#f3fbff')+P('M14 96H122Q120 138 98 142H38Q16 138 14 96Z','#fff')+R(8,88,120,12,'#fff',6)+P('M20 88V66Q20 58 30 58H36','none',5)+C(56,82,9,'#fff',2)+C(72,78,11,'#fff',2)+C(88,83,8,'#fff',2)+P('M136 94H184Q180 116 166 118V142H154V118Q140 116 136 94Z','#fff'),
+ garage:wall('#d5dae2','#a4adba')+R(14,56,82,86,'#eef2f6')+P('M14 78H96M14 100H96M14 122H96','none',2)+R(116,42,72,8,'#a86a3a',2)+R(122,22,18,20,'#ff6b5e',2)+R(148,18,28,24,'#4aa3ff',2)+R(120,100,66,42,'#e8553e')+P('M120 116H186M144 100V90H162V100','none')+P('M132 66v22M152 64v24M150 64h12','none',5),
+ living:wall('#ffd9cf','#cf9a72')+R(28,22,54,36,'#fff')+P('M30 56L48 36L60 48L68 42L80 56Z','#6cc070',2)+R(24,84,116,40,'#2fa09a',12)+R(14,102,24,40,'#23857f',9)+R(126,102,24,40,'#23857f',9)+R(36,114,92,24,'#54c4bd',6)+P('M176 142V74','none',5)+P('M160 74L168 44H184L192 74Z','#ffe08a'),
+ yard:`<rect width="200" height="190" fill="#a9e0ff"/><rect y="120" width="200" height="70" fill="#7ccb74"/>`+C(166,32,15,'#ffd83d')+R(40,72,18,60,'#9a6232')+C(49,52,32,'#3fa65a')+C(28,68,18,'#3fa65a')+C(70,66,19,'#3fa65a')+`<circle cx="49" cy="58" r="26" fill="#3fa65a"/>`+P('M96 132V98L104 90L112 98V132ZM118 132V98L126 90L134 98V132ZM140 132V98L148 90L156 98V132ZM162 132V98L170 90L178 98V132Z','#fff')
+};
+const TICK='<path d="M5 13l5 5L20 6" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>';
+const CROSS='<path d="M6 6L18 18M18 6L6 18" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/>';
+const EAR='<svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 8a5 5 0 0 1 0 8" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>';
+const STAR='<svg viewBox="0 0 24 24"><path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17l-5.9 3.3 1.3-6.5L2.5 9.3l6.6-.8z"/></svg>';
+const truckSVG=(d,toy)=>`<svg viewBox="-70 -106 140 110" aria-hidden="true">${truckArt(d,toy)}</svg>`;
+
+/* the house: one room per stop, left to right in the order they were visited */
+const TOP=46,W=200;
+function drawBoard(c){
+ const n=c.stops.length,w=n*W;let g=`<rect x="-14" y="${TOP+190}" width="${w+28}" height="22" fill="#6fbf6a"/>`;
+ g+=P(`M-10 ${TOP}L20 10H${w-20}L${w+10} ${TOP}Z`,'#c9503f',4);
+ c.stops.forEach((s,i)=>{g+=`<g transform="translate(${i*W} ${TOP})">${ROOM[s.room]}</g>`});
+ for(let i=0;i<=n;i++)g+=`<path d="M${i*W} ${TOP}V${TOP+190}" ${st(6)}/>`;
+ g+=`<path d="M0 ${TOP}H${w}M0 ${TOP+190}H${w}" ${st(6)}/>`;
+ g+=`<g id="ghost"></g><g class="truck quick" id="truck" style="transform:translate(-90px,${TOP+184}px);opacity:${c.lv<2?1:0}"><g id="face">${truckArt(set.drv,c.lv<2?c.toy:null)}</g></g>`;
+ g+='<g id="pop"></g>';
+ c.stops.forEach((s,i)=>{const x=i*W;
+  g+=`<g class="dark" id="dark${i}"><rect x="${x+3}" y="${TOP+3}" width="194" height="184" fill="#1d2440"/><text x="${x+100}" y="${TOP+116}" text-anchor="middle" font-size="60" fill="#ffcf3f" font-family="sans-serif">♪♫</text></g>`;
+  g+=`<rect class="dim" id="dim${i}" x="${x+3}" y="${TOP+3}" width="194" height="184" fill="#1d2440"/>`;
+  g+=`<rect class="ring" id="ring${i}" x="${x+8}" y="${TOP+8}" width="184" height="174" rx="8"/><g id="mark${i}"></g>`;
+  g+=`<g transform="translate(${x+100} 8)"><path class="arrow" id="arrow${i}" d="M-12 0H12V18H26L0 44L-26 18H-12Z" fill="#ffcf3f" ${st(4)}/></g>`;
+  g+=`<g transform="translate(${x+22} ${TOP+168})">${C(0,0,14,'#fffdf6')}<text y="7" text-anchor="middle" font-size="20" font-weight="700" fill="${INK}" font-family="Fredoka,sans-serif">${i+1}</text></g>`;
+  g+=`<rect class="hit" data-i="${i}" x="${x}" y="${TOP}" width="200" height="190" tabindex="0" role="button" aria-label="Stop ${i+1}, ${ROOMS[s.room]}"/>`});
+ $('#board').innerHTML=`<svg viewBox="-14 0 ${w+28} ${TOP+212}">${g}</svg>`;
+}
+const setMark=(i,v)=>{$('#mark'+i).innerHTML=v==null?'':`<g class="mark"><circle cx="${i*W+168}" cy="${TOP+32}" r="23" fill="${v?'#1f9d55':'#d63a4a'}" stroke="#fff" stroke-width="4"/><g transform="translate(${i*W+168-17} ${TOP+15}) scale(1.4)">${v?TICK:CROSS}</g></g>`};
+const cls=(id,i,on)=>{const e=$('#'+id+i);if(e)e.classList.toggle('on',on)};
+const allOff=id=>cur.stops.forEach((s,i)=>cls(id,i,false));
+let tx=-90;
+function moveTruck(i,ms){const e=$('#truck'),x=i*W+100;$('#face').setAttribute('transform',x<tx?'scale(-1 1)':'');e.classList.toggle('quick',!ms);e.style.setProperty('--t',ms+'ms');e.style.transform=`translate(${x}px,${TOP+184}px)`;tx=x;if(ms)vroom()}
+const cargo=t=>{$('#truck .cargo').innerHTML=t?`<g transform="translate(-34 -49)">${TOY[t]}</g>`:''};
+
+/* ---------- cases ---------- */
+let bag=[],lastK=-1;
+function makeCase(num){
+ const lv=set.lv;
+ if(lv===2){if(!bag.length)bag=shuffle(STORIES.slice());const s=bag.pop();
+  return{lv,toy:s.toy,id:s.id,stops:s.steps.map(x=>({room:x[0],had:!!x[1]})),k:s.steps.filter(x=>x[1]).length-1}}
+ const n=lv===0?3:(num<2?4:5),rooms=shuffle(Object.keys(ROOMS)).slice(0,n);
+ let k;do k=Math.random()*(n-1)|0;while(k===lastK&&Math.random()<.6);lastK=k;
+ return{lv,toy:one(Object.keys(TOYS)),k,stops:rooms.map((room,i)=>({room,had:i<=k}))}}
+
+/* ---------- play. run changes when the player leaves, which stops everything waiting ---------- */
+let run=0,cur=null,num=0,phase='',onRoom=null,onAns=null,replay=null;
+const STOP={};
+const tapRoom=()=>new Promise(r=>onRoom=r);
+const tapAns=()=>new Promise(r=>onAns=r);
+function acts(kind){
+ const again=`<button class="pill" data-a="again">${EAR}Hear it again</button>`;
+ const story=cur&&cur.lv===2?`<button class="pill" data-a="story">${EAR}My story</button>`:'';
+ $('#acts').innerHTML=kind==='yn'?`<button class="yn y" data-a="y"><svg viewBox="0 0 24 24">${TICK}</svg>Yes</button><button class="yn n" data-a="n"><svg viewBox="0 0 24 24">${CROSS}</svg>No</button>${story||again}`:kind==='tap'?again+story:'';
+}
+const isBack=i=>cur.stops.findIndex(s=>s.room===cur.stops[i].room)<i;
+const clue=()=>['had_'+cur.stops[cur.k].room,'not_'+cur.stops[cur.k+1].room,'where'];
+
+async function telling(ok){ /* level 3: light up each stop while its line is read */
+ for(let i=0;i<cur.stops.length;i++){cur.stops.forEach((s,j)=>cls('dim',j,j!==i));await ok(say(cur.id+'_'+i));await ok(wait(250))}
+ allOff('dim')}
+
+async function playCase(){
+ const me=run,ok=async p=>{const v=await p;if(me!==run)throw STOP;return v};
+ cur=makeCase(num);tx=-90;const c=cur,n=c.stops.length;
+ drawBoard(c);acts('');phase='show';
+ $('#stars').innerHTML=Array.from({length:CASES},(_,i)=>`<span class="${i<num?'on':''}">${STAR}</span>`).join('');
+ await ok(wait(300));
+
+ /* 1. what happened */
+ if(c.lv<2){
+  if(num===0)await ok(say('watch'));
+  for(let i=0;i<n;i++){
+   moveTruck(i,1500);await ok(wait(1550));
+   if(i)cls('dark',i-1,false);
+   await ok(say('r_'+c.stops[i].room));await ok(wait(450));
+   if(i<n-1){cls('dark',i,true);playing();await ok(wait(1000));if(i===c.k)cargo(null)}
+  }
+ }else{
+  await ok(say('listen'));await telling(ok);moveTruck(n-1,0);$('#truck').style.opacity=1;
+ }
+ bloop();await ok(say('gone_'+c.toy));
+
+ /* 2. go back over each stop */
+ await ok(say(num===0?'rewind':'taproom'));
+ for(let i=0;i<n;i++){
+  phase='room';cls('arrow',i,true);cls('ring',i,true);c.stops.forEach((s,j)=>cls('dim',j,j!==i));
+  $('#say').textContent=SAY.taproom;acts('');
+  while(await ok(tapRoom())!==i)bloop();
+  phase='ans';cls('arrow',i,false);tick();
+  const q=(isBack(i)?'b_':'d_')+c.stops[i].room;
+  for(;;){
+   acts('yn');replay=()=>say(q);say(q);
+   const a=await ok(tapAns());acts('');
+   if(a===c.stops[i].had)break;
+   bloop();
+   if(c.lv<2){ /* show what the truck looked like when it got here */
+    await ok(say('look'));$('#truck').style.opacity=0;
+    $('#ghost').innerHTML=`<g transform="translate(${i*W+100} ${TOP+184})"><g class="ghost">${truckArt(set.drv,c.stops[i].had?c.toy:null)}</g></g>`;
+    await ok(wait(2200));$('#ghost').innerHTML='';$('#truck').style.opacity=1;
+   }else await ok(say('hear',c.id+'_'+i));
+  }
+  ding();setMark(i,c.stops[i].had);cls('ring',i,false);
+  await ok(say(c.stops[i].had?'yes':'no'));
+  if(c.lv===1){await ok(wait(300));setMark(i,null)} /* level 2: he has to hold it in his head */
+ }
+ allOff('dim');
+
+ /* 3. work it out */
+ let miss=0,first=c.lv===0?clue():['where'];
+ for(;;){
+  phase='solve';acts('tap');const lines=first;replay=()=>say(...lines);say(...lines);
+  const i=await ok(tapRoom());phase='show';acts('');hush();allOff('ring');
+  const dist=Math.abs(i*W+100-tx);
+  if(dist){moveTruck(i,500+dist*2.2);await ok(wait(560+dist*2.2))}
+  if(i===c.k){
+   $('#pop').innerHTML=`<g transform="translate(${i*W+100} ${TOP+80})"><g class="found"><g transform="scale(1.35)">${TOY[c.toy]}</g></g></g>`;
+   tada();c.stops.forEach((s,j)=>setMark(j,s.had));cls('ring',i,true);
+   await ok(say('found_'+c.toy));$('#pop').innerHTML='';cargo(c.toy);tick();await ok(say('because','praise'+(Math.random()*3|0)));
+   break}
+  miss++;bloop();
+  await ok(say(i<c.k?'early':'late'));
+  c.stops.forEach((s,j)=>setMark(j,s.had)); /* bring the clues back */
+  if(miss>1){cls('ring',c.k,true)}
+  first=clue();
+ }
+ num++;$('#stars').children[num-1].className='on';
+ await ok(wait(700));
+}
+async function playRound(){
+ run++;const me=run;num=0;lastK=-1;
+ $('#home').hidden=true;$('#game').hidden=false;$('#done').hidden=true;$('#playing').hidden=false;
+ try{while(num<CASES)await playCase();
+  if(me!==run)return;
+  $('#playing').hidden=true;$('#done').hidden=false;$('#doneTruck').innerHTML=truckSVG(set.drv,cur.toy);
+  $('#next').hidden=set.lv>=LV.length-1;confetti();tada();say('done')
+ }catch(e){if(e!==STOP)throw e}}
+function goHome(){run++;hush();phase='';if(onRoom)onRoom(-1);if(onAns)onAns(null);onRoom=onAns=null;$('#game').hidden=true;$('#home').hidden=false;renderHome()}
+function confetti(){for(let i=0;i<36;i++){const e=document.createElement('i');e.className='cf';e.style.cssText=`left:${Math.random()*100}vw;background:${one(['#e63946','#2f8fe0','#ffcf3f','#1f9d55','#8f5bd6'])};animation-delay:${Math.random()*1.2}s`;document.body.appendChild(e);setTimeout(()=>e.remove(),4300)}}
+
+/* ---------- home ---------- */
+function renderHome(){
+ $('#drv').innerHTML=Object.keys(DRV).map((k,i)=>`<button class="pickb${k===set.drv?' on':''}" data-d="${k}" aria-pressed="${k===set.drv}">${truckSVG(k,['ball','duck','rocket'][i])}${DRV[k].n}</button>`).join('');
+ $('#lvls').innerHTML=LV.map((l,i)=>`<button class="pickb${i===set.lv?' on':''}" data-l="${i}" aria-pressed="${i===set.lv}">${i+1}. ${l[0]}<small>${l[1]}</small></button>`).join('')}
+const sndLabel=()=>$('#snd').textContent=set.sound?'Sound on':'Sound off';
+
+$('#drv').onclick=e=>{const b=e.target.closest('[data-d]');if(b){set.drv=b.dataset.d;store();renderHome();tick()}};
+$('#lvls').onclick=e=>{const b=e.target.closest('[data-l]');if(b){set.lv=+b.dataset.l;store();renderHome();tick()}};
+$('#go').onclick=playRound;$('#again').onclick=playRound;
+$('#next').onclick=()=>{set.lv++;store();playRound()};
+$('#back').onclick=goHome;$('#home2').onclick=goHome;
+$('#snd').onclick=()=>{set.sound=!set.sound;store();sndLabel();if(!set.sound){try{vsrc&&vsrc.stop()}catch(e){}}};
+const hitRoom=e=>{const h=e.target.closest('.hit');if(!h||!onRoom||(phase!=='room'&&phase!=='solve'))return;const f=onRoom;onRoom=null;f(+h.dataset.i)};
+$('#board').onclick=hitRoom;
+$('#board').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();hitRoom(e)}};
+$('#acts').onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
+ if(a==='again')return replay&&replay();
+ if(a==='story')return say(...cur.stops.map((s,i)=>cur.id+'_'+i),...(phase==='solve'?['where']:[]));
+ if(onAns){const f=onAns;onAns=null;f(a==='y')}};
+renderHome();sndLabel();
+}
+</script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('../sw.js',{scope:'../'}).catch(function(){})</script>
+</body>
+</html>
