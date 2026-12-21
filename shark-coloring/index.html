@@ -47,6 +47,7 @@ h1,h2{margin:0;line-height:1.05;font-weight:800;text-wrap:balance}
   <div class="row" id="buddies"></div>
   <div class="lbl">How hard?</div>
   <div class="row">
+    <button class="lvl" data-l="0">Practice</button>
     <button class="lvl" data-l="8">Easy</button>
     <button class="lvl" data-l="5">Tricky</button>
   </div>
@@ -79,6 +80,7 @@ h1,h2{margin:0;line-height:1.05;font-weight:800;text-wrap:balance}
 #chaser.flee{transform:scaleX(-1);transition:left 1.2s ease-in;left:-160px!important}
 #banana{position:absolute;right:122px;bottom:14px;width:52px;height:40px;transition:opacity .2s}
 #banana.gone{opacity:0}
+#yard.practice #chaser{display:none}
 #buddy{position:absolute;right:20px;bottom:8px;width:100px;height:90px;animation:bob 2s ease-in-out infinite}
 #buddy svg,#banana svg{width:100%;height:100%}
 @keyframes tiptoe{50%{transform:translateY(-6px) rotate(3deg)}}
@@ -184,7 +186,7 @@ const BANANA='<svg viewBox="0 0 60 44"><path d="M6 14C10 34 38 42 56 22C52 20 50
 const MONKEY='<svg viewBox="0 0 120 100"><path d="M28 66C6 62 6 34 22 36" fill="none" stroke="#7a4a22" stroke-width="6" stroke-linecap="round"/><path d="M38 80l-6 14M56 80l6 14" stroke="#7a4a22" stroke-width="8" stroke-linecap="round"/><ellipse cx="47" cy="64" rx="21" ry="22" fill="#9a6232"/><ellipse cx="50" cy="68" rx="12" ry="14" fill="#efcf9f"/><path d="M60 58L86 46" stroke="#9a6232" stroke-width="8" stroke-linecap="round"/><g class="grab"><path d="M80 40C84 52 98 54 108 42C105 41 104 40 104 40C98 48 88 48 84 38Z" fill="#ffd93b" stroke="#8a6a00" stroke-width="2"/></g><circle cx="46" cy="26" r="8" fill="#9a6232"/><circle cx="46" cy="26" r="4" fill="#efcf9f"/><circle cx="82" cy="26" r="8" fill="#9a6232"/><circle cx="82" cy="26" r="4" fill="#efcf9f"/><circle cx="64" cy="34" r="20" fill="#9a6232"/><ellipse cx="68" cy="39" rx="14" ry="11" fill="#efcf9f"/><circle cx="63" cy="33" r="3" fill="#222"/><circle cx="74" cy="33" r="3" fill="#222"/><circle cx="64" cy="32" r="1" fill="#fff"/><circle cx="75" cy="32" r="1" fill="#fff"/><path d="M62 42q7 6 14 0" fill="none" stroke="#5a3416" stroke-width="2.5" stroke-linecap="round"/></svg>';
 $('chaser').innerHTML=MONKEY;$('banana').innerHTML=BANANA;
 
-/* ---------- saved choices ---------- */
+/* ---------- saved choices (lives 0 = Practice: no monkey, line hits don't count) ---------- */
 let st={buddy:'duck',lives:8,done:{},mute:false};
 try{Object.assign(st,JSON.parse(localStorage.getItem('sharkColor.v1')||'{}'))}catch(e){}
 const save=()=>{try{localStorage.setItem('sharkColor.v1',JSON.stringify(st))}catch(e){}};
@@ -237,7 +239,8 @@ let lineA=null,samples=[],cur=0,hits=0,active=false,lw=14,brush=20;
 
 function startPic(i){
  cur=i;const pic=PICS[i];
- const easy=st.lives>=8;lw=easy?14:9;brush=easy?22:16;
+ const practice=!st.lives,easy=practice||st.lives>=8;lw=practice?24:easy?14:9;brush=easy?22:16;
+ $('yard').classList.toggle('practice',practice);
  hits=0;active=true;
  const paths=pic.p.map(d=>new Path2D(d));
  [pc,lc,mc,ic].forEach(c=>{c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,RES,RES);c.setTransform(K,0,0,K,0,0);c.lineJoin='round';c.lineCap='round'});
@@ -264,7 +267,7 @@ addEventListener('resize',fit);
 
 /* ---------- monkey ---------- */
 function moveChaser(){
- const f=Math.min(1,hits/st.lives);
+ const f=st.lives?Math.min(1,hits/st.lives):0;
  $('chaser').style.left=`calc((100% - 260px) * ${f} + 10px)`;
  $('yard').classList.toggle('danger',f>=.6);
  $('buddy').classList.toggle('worried',f>=.6&&active);
@@ -276,6 +279,7 @@ const pos=e=>{const r=lines.getBoundingClientRect();return{x:(e.clientX-r.left)*
 const lineAt=(x,y)=>{const px=Math.round(x*K),py=Math.round(y*K);if(px<0||py<0||px>=RES||py>=RES)return false;return lineA[(py*RES+px)*4+3]>110};
 
 function check(x,y){
+ if(!st.lives)return;
  const on=lineAt(x,y),now=performance.now();
  if(on&&!onLine&&now-lastHit>350){lastHit=now;ouch()}
  onLine=on;
