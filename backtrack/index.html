@@ -150,8 +150,11 @@ const store=()=>{try{localStorage.setItem('backtrack',JSON.stringify(set))}catch
 
 /* ---------- voice: recorded clips through Web Audio, device voice only as a fallback ---------- */
 let vac=null,vsrc=null,tok=0;const vbuf={};
-const vctx=()=>{try{vac=vac||new(window.AudioContext||window.webkitAudioContext)();if(vac.state==='suspended')vac.resume()}catch(e){}return vac};
-document.addEventListener('pointerdown',vctx,true);
+const vctx=()=>{try{vac=vac||new(window.AudioContext||window.webkitAudioContext)();if(vac.state!=='running')vac.resume().catch(()=>{})}catch(e){}return vac};
+/* iPhone and iPad only start sound from a finished tap (touchend or click), not from pointerdown */
+['pointerdown','touchend','click','keydown'].forEach(t=>document.addEventListener(t,vctx,true));
+/* where supported, play like a video does, so the iPhone silent switch does not mute the voice */
+try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
 const load=k=>vbuf[k]||(vbuf[k]=(async()=>{try{const r=await fetch('audio/'+k+'.mp3');if(!r.ok)throw 0;const ab=await r.arrayBuffer(),a=vctx();return await new Promise((ok,no)=>a.decodeAudioData(ab,ok,no))}catch(e){delete vbuf[k];return null}})());
 const playBuf=b=>new Promise(res=>{let d=false;const fin=()=>{if(!d){d=true;res()}};try{const a=vctx(),s=a.createBufferSource();s.buffer=b;s.connect(a.destination);s.onended=fin;vsrc=s;s.start();setTimeout(fin,b.duration*1000+400)}catch(e){fin()}});
 function tts(p){return new Promise(res=>{let d=false;const fin=()=>{if(!d){d=true;res()}};if(window.speechSynthesis)try{const u=new SpeechSynthesisUtterance(p);u.lang='en-US';u.rate=.85;u.onend=fin;speechSynthesis.speak(u)}catch(e){}setTimeout(fin,700+p.length*65)})}

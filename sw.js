@@ -1,7 +1,7 @@
 /* Offline support for the kids games site.
    This file is the template. tools/build_sw.py fills in the version and the
    file list and writes sw.js at the repo root. Edit this file, not sw.js. */
-const VERSION = 'b5f9ef18ea33';
+const VERSION = '4c7be684d372';
 const CACHE = 'kg-' + VERSION;
 const FILES = [
  "./",
