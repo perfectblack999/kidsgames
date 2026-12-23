@@ -48,6 +48,7 @@
   .story .art{background:linear-gradient(180deg,#ffe3d6,#fbefd9)}
   .measure .art{background:linear-gradient(180deg,#e4f3ff,#fff6d6)}
   .back .art{background:linear-gradient(180deg,#d9f0ff 0 80%,#7ccb74 80%)}
+  .read .art{background:linear-gradient(180deg,#9adcf5 0 66%,#77c25f 66%)}
   .road .art{background:linear-gradient(180deg,#9fdcff 0 70%,#86d07a 70%)}
   .name{font-size:clamp(26px,5vw,34px);font-weight:700;line-height:1.1;text-align:center}
   .who{margin-top:6px;font-size:18px;font-weight:600;padding:4px 14px;border-radius:999px}
@@ -63,10 +64,11 @@
   .story .who{background:#ffe3d6;color:#a8331f}
   .measure .who{background:#fff1c2;color:#8a5a00}
   .back .who{background:#ffe3dc;color:#a8331f}
+  .read .who{background:#ffdcea;color:#a3154f}
   .road .who{background:#dcecff;color:#1d4e89}
   .play{margin-top:14px;display:inline-flex;align-items:center;gap:10px;font-size:24px;font-weight:700;color:#fff;
         padding:10px 28px;border-radius:999px;border:4px solid var(--ink)}
-  .castle .play{background:#ff5fa2}.trucks .play{background:#ff8a00}.blend .play{background:#ff6b4a}.math .play{background:#3d7cf0}.dino .play{background:#2fa84f}.memory .play{background:#7c5cff}.sort .play{background:#ff8a00}.pattern .play{background:#e5484d}.shark .play{background:#e0a400}.story .play{background:#e8553e}.measure .play{background:#16807a}.road .play{background:#3d7cf0}.back .play{background:#e8553e}
+  .castle .play{background:#ff5fa2}.trucks .play{background:#ff8a00}.blend .play{background:#ff6b4a}.math .play{background:#3d7cf0}.dino .play{background:#2fa84f}.memory .play{background:#7c5cff}.sort .play{background:#ff8a00}.pattern .play{background:#e5484d}.shark .play{background:#e0a400}.story .play{background:#e8553e}.measure .play{background:#16807a}.road .play{background:#3d7cf0}.back .play{background:#e8553e}.read .play{background:#d6246e}
   .play svg{width:22px;height:22px}
   .soon{opacity:.55;pointer-events:none}
   .soon .art{background:#eef2f7}
@@ -301,6 +303,29 @@
     </div>
     <div class="name">Story Steps</div>
     <div class="who">Story order</div>
+    <span class="play"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fff"/></svg>Play</span>
+  </a>
+
+  <a class="game read" href="read-and-pick/" aria-label="Play Read and Pick">
+    <div class="art">
+      <svg viewBox="0 0 240 150" aria-hidden="true">
+        <g transform="translate(62 142) scale(.55)">
+          <path d="M34 -16Q112 -8 104 -84Q98 -122 82 -112Q88 -60 34 -52Z" fill="#f0762b" stroke="#22223b" stroke-width="6"/>
+          <path d="M-50 -4Q-62 -104 0 -108T50 -4Z" fill="#f0762b" stroke="#22223b" stroke-width="6"/><ellipse cx="0" cy="-42" rx="27" ry="36" fill="#fff"/>
+          <path d="M-18 -196L-58 -236L-66 -160ZM18 -196L58 -236L66 -160Z" fill="#f0762b" stroke="#22223b" stroke-width="6" stroke-linejoin="round"/>
+          <ellipse cx="0" cy="-150" rx="68" ry="57" fill="#f0762b" stroke="#22223b" stroke-width="6"/>
+          <path d="M-62 -146Q-40 -152 -20 -132Q0 -118 20 -132Q40 -152 62 -146Q54 -98 0 -96T-62 -146Z" fill="#fff"/>
+          <circle cx="-27" cy="-150" r="9" fill="#22223b"/><circle cx="27" cy="-150" r="9" fill="#22223b"/><ellipse cx="0" cy="-130" rx="9" ry="7" fill="#22223b"/>
+          <path d="M-36 -194Q-36 -250 0 -250T36 -194Z" fill="#e5322d" stroke="#22223b" stroke-width="6"/><rect x="-44" y="-204" width="88" height="22" rx="11" fill="#fff" stroke="#22223b" stroke-width="5"/>
+        </g>
+        <rect x="126" y="14" width="104" height="46" rx="12" fill="#fff" stroke="#22223b" stroke-width="4"/>
+        <text x="178" y="45" text-anchor="middle" font-family="Fredoka,sans-serif" font-weight="700" font-size="24" fill="#22223b">red hat</text>
+        <g stroke="#22223b" stroke-width="4"><rect x="130" y="78" width="46" height="50" rx="10" fill="#fff3c4"/><rect x="184" y="78" width="46" height="50" rx="10" fill="#fff3c4"/></g>
+        <g stroke="#22223b" stroke-width="3"><path d="M140 110Q140 88 153 88T166 110Z" fill="#e5322d"/><rect x="137" y="108" width="32" height="9" rx="4" fill="#fff"/><path d="M194 110Q194 88 207 88T220 110Z" fill="#2374e1"/><rect x="191" y="108" width="32" height="9" rx="4" fill="#fff"/></g>
+      </svg>
+    </div>
+    <div class="name">Read and Pick</div>
+    <div class="who">Read and understand</div>
     <span class="play"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#fff"/></svg>Play</span>
   </a>
 

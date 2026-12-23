@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Read and Pick</title>
+<meta name="claude:search" content="A reading comprehension game for beginning readers. A child reads one short sentence, then taps the picture that matches, and the picture joins the scene. Six illustrated stories with animals and a monster truck, two reading levels, and two questions at the end of each story.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&display=swap">
+<style>
+/* Picture-book look: one bright palette in both themes. Andika has the letter shapes kids learn to write. */
+:root{color-scheme:light;--sun:#ffd23f;--ink:#2b1a4a;--paper:#fff;--go:#d6246e;--soft:#fff3c4}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--sun);color:var(--ink);font:18px/1.45 Andika,"Comic Sans MS",Verdana,sans-serif;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
+svg{display:block;width:100%;height:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#app{min-height:100%}
+.home{max-width:1100px;margin:auto;padding:22px 16px 40px}
+.games{display:inline-flex;align-items:center;gap:6px;min-height:48px;padding:0 20px 0 14px;margin-bottom:14px;border-radius:99px;background:var(--paper);color:var(--ink);font-weight:700;text-decoration:none}.games svg{width:20px}
+.top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;margin-bottom:20px}
+h1{font-size:clamp(34px,7vw,52px);line-height:1.05;margin:0}
+.lv{display:flex;background:var(--paper);border-radius:99px;padding:5px}
+.lv button{min-height:48px;padding:0 20px;border-radius:99px;font-weight:700}
+.lv [aria-pressed=true]{background:var(--ink);color:#fff}
+.books{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+@media(min-width:700px){.books{grid-template-columns:repeat(3,minmax(0,1fr));gap:22px}}
+.book{position:relative;background:var(--paper);border-radius:8px 20px 20px 8px;overflow:hidden;text-align:left;box-shadow:0 7px 0 #dba400}
+.book:active{transform:translateY(5px);box-shadow:0 2px 0 #dba400}
+.book b{display:block;padding:8px 12px 12px 18px;font-size:clamp(18px,3vw,23px);line-height:1.2}
+.book::before{content:"";position:absolute;inset:0 auto 0 0;width:8px;background:var(--go);z-index:1}
+.won{position:absolute;top:6px;right:6px;width:52px}
+</style>
+<style>
+.play{min-height:100vh;display:flex;flex-direction:column;background:var(--paper)}
+.scene{position:relative;overflow:hidden;background:var(--sky)}
+.scene>svg{max-height:46vh}
+.back{position:absolute;top:10px;left:10px;z-index:2;background:var(--paper);border-radius:99px;min-height:48px;padding:0 18px;font-weight:700}
+.panel{flex:1;padding:14px 16px 26px;display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center}
+.dots{display:flex;gap:9px}.dots i{width:15px;height:15px;border-radius:50%;background:#e4dff0}.dots .on{background:var(--go)}.dots .now{background:var(--sun);box-shadow:0 0 0 3px var(--ink)}
+.say{margin:0;font-size:clamp(28px,6.4vw,44px);line-height:1.35;max-width:20em;border-radius:16px;padding:2px 10px}
+.say button{padding:0 .13em;border-radius:8px;border-bottom:4px solid transparent}
+.say .hit{background:var(--sun);border-color:var(--ink)}
+.glow{animation:glow 1.7s}
+@keyframes glow{0%,100%{background:transparent}25%,75%{background:var(--sun)}}
+.go{background:var(--go);color:#fff;font-weight:700;font-size:25px;min-height:66px;padding:0 38px;border-radius:99px;box-shadow:0 6px 0 #96144b}
+.go:active{transform:translateY(4px);box-shadow:0 2px 0 #96144b}
+.pics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;width:100%;max-width:560px}
+.pics button{background:var(--soft);border:4px solid var(--ink);border-radius:20px;padding:6%}
+.words{display:grid;gap:12px;width:100%;max-width:440px}
+.words button{background:var(--soft);border:4px solid var(--ink);border-radius:18px;min-height:64px;padding:6px 14px;font-size:26px}
+.no{opacity:.28;animation:shake .4s}
+.wait{pointer-events:none}
+@keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.msg{min-height:1.5em;margin:0;font-weight:700;font-size:22px}
+.pop{animation:pop .55s cubic-bezier(.3,1.7,.5,1)}
+@keyframes pop{from{transform:scale(.1)}}
+.pop,.dance{transform-box:fill-box;transform-origin:50% 100%}
+.dance{animation:dance .7s infinite alternate ease-in-out}
+@keyframes dance{from{transform:rotate(-5deg)}50%{transform:translateY(-14px)}to{transform:rotate(5deg)}}
+.bit{animation:fall 2.6s infinite linear}
+@keyframes fall{from{transform:translateY(-60px)}to{transform:translateY(470px)}}
+@media(min-width:700px) and (orientation:landscape){
+ .play{flex-direction:row}.scene{flex:0 0 50%;display:flex;align-items:flex-end}.scene>svg{max-height:none;height:100%;object-fit:cover}
+ .panel{justify-content:center;padding:20px 24px}}
+</style>
+<div id="app"><main class="home"><h1>Read and Pick</h1></main></div>
+
+<script>
+{
+const app=document.getElementById('app'),K='#2b1a4a';
+/* ---------- Things. Each fits a 100x100 box and stands on y=90 ---------- */
+const C={red:'#e5322d',blue:'#2374e1',yellow:'#ffc91f',green:'#2f9e44',pink:'#f277b0',gray:'#c9ccd6'};
+const T={
+hat:c=>`<path d="M22 76Q22 28 50 28T78 76Z" fill="${C[c]}"/><path d="M62 31Q78 42 78 76H66Q68 48 62 31Z" fill="#0002"/><rect x="15" y="68" width="70" height="20" rx="10" fill="#fff" stroke="${C[c]}" stroke-width="3"/><circle cx="50" cy="25" r="12" fill="#fff" stroke="${C[c]}" stroke-width="3"/>`,
+crown:()=>`<path d="M16 88L10 38L32 58L50 26L68 58L90 38L84 88Z" fill="#ffc91f" stroke="#c98a00" stroke-width="3" stroke-linejoin="round"/><circle cx="50" cy="72" r="7" fill="#e5322d"/><circle cx="29" cy="74" r="5" fill="#2374e1"/><circle cx="71" cy="74" r="5" fill="#2374e1"/><circle cx="50" cy="25" r="6" fill="#f277b0"/>`,
+bug:()=>`<path d="M26 60L12 54M24 72H9M28 82L16 92M74 60L88 54M76 72H91M72 82L84 92M42 34L34 18M58 34L66 18" stroke="${K}" stroke-width="4" stroke-linecap="round"/><ellipse cx="50" cy="66" rx="29" ry="25" fill="#2f9e44"/><path d="M50 42V90" stroke="#176b2b" stroke-width="3"/><circle cx="50" cy="38" r="15" fill="#176b2b"/><circle cx="44" cy="36" r="5" fill="#fff"/><circle cx="56" cy="36" r="5" fill="#fff"/><circle cx="45" cy="37" r="2.5"/><circle cx="55" cy="37" r="2.5"/><circle cx="37" cy="64" r="5" fill="#a6e05a"/><circle cx="63" cy="64" r="5" fill="#a6e05a"/><circle cx="38" cy="79" r="4" fill="#a6e05a"/><circle cx="62" cy="79" r="4" fill="#a6e05a"/>`,
+fish:()=>`<ellipse cx="50" cy="55" rx="39" ry="36" fill="#d6f1fb" stroke="#7cc3de" stroke-width="4"/><path d="M14 46Q32 40 50 46T86 46Q91 90 50 90T14 46Z" fill="#6cc9ee"/><path d="M34 66Q48 48 64 66Q48 82 34 66ZM36 66L22 55V77Z" fill="#ff8a1f"/><circle cx="55" cy="63" r="3" fill="${K}"/><rect x="27" y="15" width="46" height="9" rx="4" fill="#7cc3de"/>`,
+ball:c=>`<circle cx="50" cy="56" r="34" fill="${C[c||'red']}"/><path d="M20 40Q50 60 80 40M20 72Q50 52 80 72" stroke="#fff" stroke-width="7" fill="none"/><path d="M74 32A34 34 0 0 1 40 89A44 44 0 0 0 74 32Z" fill="#0002"/>`,
+cup:c=>`<path d="M72 44Q94 42 90 60T68 74" fill="none" stroke="${C[c]}" stroke-width="8"/><path d="M20 34H76L70 90H26Z" fill="${C[c]}"/><path d="M62 34H76L70 90H58Z" fill="#0002"/><ellipse cx="48" cy="34" rx="28" ry="8" fill="#fff"/>`,
+sun:()=>`<g stroke="#ff9d1c" stroke-width="7" stroke-linecap="round">${[0,45,90,135,180,225,270,315].map(a=>`<path d="M50 14V5" transform="rotate(${a} 50 50)"/>`).join('')}</g><circle cx="50" cy="50" r="28" fill="#ffc91f" stroke="#ff9d1c" stroke-width="3"/>`,
+moon:()=>`<path d="M62 8A43 43 0 1 0 90 72A36 36 0 0 1 62 8Z" fill="#ffe98a" stroke="#c9a53a" stroke-width="3"/><circle cx="38" cy="50" r="6" fill="#e8cd62"/><circle cx="50" cy="74" r="5" fill="#e8cd62"/>`,
+rain:()=>`<path d="M24 56Q6 54 10 38T32 28Q40 8 60 16T80 34Q94 38 90 50T76 56Z" fill="#7d8aa3"/><path d="M26 66L20 82M44 66L38 90M62 66L56 82M80 66L74 90" stroke="#2374e1" stroke-width="6" stroke-linecap="round"/>`,
+log:()=>`<rect x="8" y="50" width="76" height="40" rx="18" fill="#8b5a35"/><path d="M20 62H60M26 76H58" stroke="#6a4124" stroke-width="4" stroke-linecap="round"/><ellipse cx="78" cy="70" rx="14" ry="20" fill="#e6bd8b" stroke="#6a4124" stroke-width="3"/><ellipse cx="78" cy="70" rx="6" ry="10" fill="none" stroke="#a97548" stroke-width="3"/>`,
+rock:()=>`<path d="M8 90Q8 58 30 50Q42 30 62 40Q90 48 92 90Z" fill="#8f94a6"/><path d="M62 40Q90 48 92 90H70Q78 60 62 40Z" fill="#6d7287"/><path d="M28 62Q36 54 46 54" stroke="#c4c8d6" stroke-width="5" fill="none" stroke-linecap="round"/>`,
+tree:()=>`<rect x="43" y="70" width="14" height="20" fill="#7a4a2a"/><path d="M50 4L74 36H64L82 58H70L90 78H10L30 58H18L36 36H26Z" fill="#1f7a4d"/><path d="M50 4L74 36H64L82 58H70L90 78H62Q66 40 50 4Z" fill="#14593a"/>`,
+bone:()=>`<g transform="rotate(-18 50 62)"><path d="M26 54H74V70H26Z" fill="#fffaf0"/><g fill="#fffaf0" stroke="#bca98a" stroke-width="3"><path d="M28 54A11 11 0 1 0 16 62A11 11 0 1 0 28 70H72A11 11 0 1 0 84 62A11 11 0 1 0 72 54Z"/></g></g>`,
+sled:c=>`<path d="M10 88H78Q94 88 92 70" fill="none" stroke="${K}" stroke-width="6" stroke-linecap="round"/><path d="M26 66V86M66 66V86" stroke="${K}" stroke-width="5"/><rect x="8" y="52" width="76" height="15" rx="7" fill="${C[c]}"/><path d="M80 56Q96 46 88 30" fill="none" stroke="#a97548" stroke-width="4"/>`,
+boat:c=>`<path d="M80 52V12" stroke="#7a4a2a" stroke-width="4"/><path d="M80 12L99 21L80 30Z" fill="#ffc91f"/><path d="M4 50H96Q90 90 70 90H30Q10 90 4 50Z" fill="${C[c]}"/><path d="M8 66H92" stroke="#fff" stroke-width="6"/><path d="M4 50H96" stroke="#0004" stroke-width="5"/>`,
+duck:()=>`<path d="M14 58Q24 66 42 58Q36 24 60 22Q82 24 78 46Q74 54 80 64Q82 90 48 90Q16 88 14 58Z" fill="#ffd21f"/><path d="M34 70Q48 62 60 72Q48 86 34 70Z" fill="#eda900"/><path d="M77 36L95 42L77 48Z" fill="#ff7a1a"/><circle cx="66" cy="38" r="4" fill="${K}"/>`,
+truck:c=>`<g transform="translate(50 90) scale(.36)">${truck(C[c])}</g>`,
+mud:()=>`<path d="M6 76Q2 60 22 60Q34 50 52 57Q72 50 80 61Q98 62 94 76Q90 90 50 90T6 76Z" fill="#6b4226"/><path d="M24 70Q36 64 48 70M58 78Q68 72 78 77" stroke="#9a6a43" stroke-width="4" fill="none" stroke-linecap="round"/>`,
+star:()=>`<path d="M50 8L62 38L95 41L70 62L78 92L50 75L22 92L30 62L5 41L38 38Z" fill="#ffc91f" stroke="#d99200" stroke-width="4" stroke-linejoin="round"/>`,
+cape:c=>`<path d="M34 14H66Q74 50 92 84Q80 80 74 90Q62 82 50 90Q38 82 26 90Q20 80 8 84Q26 50 34 14Z" fill="${C[c]}"/><path d="M42 20Q40 56 34 82M58 20Q60 56 66 82" stroke="#0003" stroke-width="4" fill="none"/>`,
+kite:()=>`<path d="M50 6L82 38L50 78L18 38Z" fill="#e5322d"/><path d="M50 6L82 38H50Z" fill="#ffc91f"/><path d="M50 78V38H18Z" fill="#2374e1"/><path d="M50 78Q66 84 54 90T62 99" stroke="${K}" stroke-width="3" fill="none"/>`,
+cake:()=>`<rect x="12" y="50" width="76" height="40" rx="6" fill="#c97b45"/><path d="M12 56Q12 44 24 44H76Q88 44 88 56Q82 70 76 58Q68 74 60 58Q50 72 42 58Q32 74 26 58Q16 70 12 56Z" fill="#ffb3d4"/><rect x="46" y="22" width="8" height="22" fill="#2374e1"/><path d="M50 6Q60 16 50 22Q40 16 50 6Z" fill="#ff9d1c"/>`
+};
+/* ---------- Heroes. Feet at 0,0 ---------- */
+const eye=(x,c)=>`<ellipse cx="${x}" cy="-150" rx="9" ry="11" fill="${c||K}"/><circle cx="${x+3}" cy="-154" r="3.4" fill="#fff"/>`;
+function animal(k){
+ const A={fox:['#f0762b','#c9541a','#fff'],cat:['#b79be6','#8d6cc7','#fff'],dog:['#5b6d8a','#41506a','#fff'],otter:['#8a5a3a','#6a4128','#f1d8b4'],zip:['#f7b52e','#d28f0e','#fff3d6']}[k],[m,d,w]=A,round=k=='otter'||k=='zip';
+ const tail={fox:`<path d="M34 -16Q112 -8 104 -84Q98 -122 82 -112Q88 -60 34 -52Z" fill="${m}"/><path d="M104 -84Q98 -122 82 -112Q82 -92 78 -78Q92 -92 104 -84Z" fill="#fff"/>`,
+ dog:`<path d="M34 -30Q96 -20 88 -80Q80 -112 56 -92Q74 -82 62 -62Q52 -50 34 -54Z" fill="${d}"/>`,
+ otter:`<path d="M20 -20Q80 -24 116 -4Q80 6 20 0Z" fill="${d}"/>`}[k]||`<path d="M36 -22Q92 -14 86 -66Q82 -92 96 -100" fill="none" stroke="${k=='zip'?m:d}" stroke-width="15" stroke-linecap="round"/>`+(k=='zip'?`<path d="M85 -72Q84 -92 96 -100" fill="none" stroke="${K}" stroke-width="15" stroke-linecap="round"/>`:'');
+ const ears=round?`<circle cx="-46" cy="-192" r="${k=='zip'?19:14}" fill="${d}"/><circle cx="46" cy="-192" r="${k=='zip'?19:14}" fill="${d}"/><circle cx="-46" cy="-192" r="8" fill="${w}"/><circle cx="46" cy="-192" r="8" fill="${w}"/>`
+ :[-1,1].map(s=>`<g transform="scale(${s} 1)"><path d="M18 -196L58 -242L66 -168Z" fill="${k=='fox'?K:d}" stroke="${m}" stroke-width="6" stroke-linejoin="round"/><path d="M36 -198L54 -222L58 -182Z" fill="${k=='cat'?'#ffb3d4':'#fff'}"/></g>`).join('');
+ const face={fox:`<path d="M-64 -146Q-40 -152 -20 -132Q0 -118 20 -132Q40 -152 64 -146Q56 -96 0 -94T-64 -146Z" fill="#fff"/>`,
+ dog:`<path d="M0 -176Q10 -168 24 -176Q58 -172 56 -138Q46 -94 0 -94T-56 -138Q-58 -172 -24 -176Q-10 -168 0 -176Z" fill="#fff"/>`,
+ cat:`<ellipse cx="0" cy="-122" rx="28" ry="20" fill="#fff"/><path d="M0 -206V-184M-16 -203L-13 -186M16 -203L13 -186" stroke="${d}" stroke-width="7" stroke-linecap="round"/>`,
+ otter:`<ellipse cx="0" cy="-122" rx="40" ry="26" fill="${w}"/>`,
+ zip:`<ellipse cx="0" cy="-121" rx="30" ry="21" fill="${w}"/><path d="M-20 -140Q-32 -124 -26 -108M20 -140Q32 -124 26 -108" stroke="${K}" stroke-width="5" fill="none" stroke-linecap="round"/>`}[k];
+ const spots=k=='zip'?`<g fill="${K}">${[[-20,-190],[0,-196],[20,-190],[-52,-150],[52,-150],[-54,-132],[54,-132],[-42,-70],[42,-70],[-46,-46],[46,-46],[-38,-28],[38,-28]].map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="5"/>`).join('')}</g>`:'';
+ const wh=k=='cat'||k=='otter'?`<path d="M-34 -124L-66 -130M-34 -116L-64 -112M34 -124L66 -130M34 -116L64 -112" stroke="${K}" stroke-width="3" stroke-linecap="round"/>`:'';
+ return `${tail}<path d="M-50 -4Q-62 -104 0 -108T50 -4Z" fill="${m}"/><path d="M26 -100Q58 -84 50 -4H26Q44 -50 26 -100Z" fill="${d}"/><ellipse cx="0" cy="-46" rx="27" ry="38" fill="${w}"/><ellipse cx="-24" cy="-6" rx="21" ry="12" fill="${k=='fox'?K:w}"/><ellipse cx="24" cy="-6" rx="21" ry="12" fill="${k=='fox'?K:w}"/>${ears}<ellipse cx="0" cy="-150" rx="68" ry="57" fill="${m}"/>${face}${spots}${eye(-27,k=='dog'?'#1f7fd6':0)}${eye(27,k=='dog'?'#1f7fd6':0)}<ellipse cx="0" cy="-130" rx="9" ry="6.5" fill="${k=='cat'?'#e2558f':K}"/><path d="M-13 -117Q-6 -109 0 -118Q6 -109 13 -117" stroke="${K}" stroke-width="4" fill="none" stroke-linecap="round"/>${wh}`;
+}
+function truck(c){
+ const w=x=>`<circle cx="${x}" cy="-42" r="44" fill="#26222e"/><circle cx="${x}" cy="-42" r="36" fill="none" stroke="#4a4455" stroke-width="7" stroke-dasharray="12 9"/><circle cx="${x}" cy="-42" r="19" fill="#d8dbe6"/><circle cx="${x}" cy="-42" r="7" fill="#7d8296"/>`;
+ return `<path d="M-74 -42L-50 -92M74 -42L50 -92" stroke="#7d8296" stroke-width="10"/><path d="M-132 -94V-128H-58L-40 -172H34Q42 -172 48 -162L64 -130Q126 -128 130 -94Z" fill="${c}"/><path d="M-132 -94V-108H130V-94Z" fill="#0003"/><path d="M-42 -130L-29 -162H-4V-130Z" fill="#cfeefc"/><path d="M6 -130V-162H32L48 -130Z" fill="#cfeefc"/><path d="M-120 -118L-86 -118L-96 -106L-60 -106" stroke="#ffc91f" stroke-width="6" fill="none"/><circle cx="120" cy="-112" r="8" fill="#fff3a0"/><rect x="-140" y="-102" width="280" height="10" rx="5" fill="#7d8296"/>${w(-78)}${w(78)}`;
+}
+const hero=(s,c)=>s.who=='truck'?truck(c||C.gray):animal(s.who);
+/* ---------- Places ---------- */
+const hills=(a,b)=>`<path d="M0 260Q120 190 260 250T600 220V400H0Z" fill="${a}"/><path d="M0 310Q200 270 380 300T600 292V400H0Z" fill="${b}"/>`;
+const cloud=(x,y,s)=>`<path transform="translate(${x} ${y}) scale(${s})" d="M0 0Q-16 -22 10 -28Q22 -52 48 -38Q80 -44 78 -20Q96 -8 80 0Z" fill="#fff" opacity=".85"/>`;
+const P={
+ wood:['#9adcf5',cloud(60,110,1)+`<g fill="#3f8f5c"><circle cx="40" cy="190" r="62"/><circle cx="118" cy="206" r="48"/><circle cx="560" cy="186" r="66"/><circle cx="478" cy="212" r="44"/></g>`+hills('#77c25f','#56a845')],
+ castle:['#ffc3dc',cloud(400,190,.8)+`<g fill="#9a7fd1"><rect x="46" y="130" width="46" height="150"/><rect x="146" y="130" width="46" height="150"/><rect x="80" y="170" width="80" height="110"/></g><g fill="#6a4fb0"><path d="M38 132L69 74L100 132ZM138 132L169 74L200 132Z"/><path d="M100 280V236Q120 212 140 236V280Z"/></g><g fill="#ffe98a"><rect x="61" y="152" width="16" height="24" rx="8"/><rect x="161" y="152" width="16" height="24" rx="8"/></g>`+hills('#a6d977','#7cc25a')],
+ snow:['#8cc4ee',`<path d="M20 280L150 90L280 280Z" fill="#6f9fd0"/><path d="M150 90L112 146L136 138L154 156L172 136L190 148Z" fill="#fff"/><path d="M360 280L480 130L600 280Z" fill="#85b1dc"/>`+hills('#dcecfa','#fff')+`<g fill="#fff">${[[60,60],[190,40],[330,70],[420,40],[560,90],[250,130],[30,170]].map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="5"/>`).join('')}</g>`],
+ lake:['#aee6f2',cloud(70,100,1)+`<path d="M0 250Q150 180 320 240T600 210V300H0Z" fill="#6bbf7a"/><path d="M0 270H600V400H0Z" fill="#3aa3d6"/><path d="M40 296H110M210 288H250M440 300H530" stroke="#8fd5f0" stroke-width="6" stroke-linecap="round"/>`,`<path d="M0 352Q25 338 50 352T100 352T150 352T200 352T250 352T300 352T350 352T400 352T450 352T500 352T550 352T600 352V400H0Z" fill="#1d7fb8"/>`],
+ track:['#ffb48a',`<circle cx="110" cy="130" r="42" fill="#ffe28a"/><path d="M0 270L90 180L180 250L330 160L470 250L600 190V400H0Z" fill="#c9653f"/><path d="M0 300H600V400H0Z" fill="#e3a368"/><path d="M0 306H600" stroke="#fff" stroke-width="8" stroke-dasharray="34 24"/>`],
+ city:['#bfe0ff',`<g fill="#6f86c9"><rect x="0" y="150" width="86" height="200"/><rect x="96" y="96" width="78" height="250"/><rect x="430" y="180" width="72" height="170"/><rect x="512" y="120" width="88" height="230"/></g><g fill="#ffe98a">${[14,48,112,142,446,472,528,562].map((x,i)=>[0,1,2].map(j=>`<rect x="${x}" y="${(i<2?170:i<4?116:i<6?200:142)+j*36}" width="18" height="20"/>`).join('')).join('')}</g><path d="M0 312H600V400H0Z" fill="#7bbf5e"/>`]
+};
+/* ---------- Stories. t: [short words, more words]; pick: right one first ---------- */
+const S=[
+{who:'fox',at:'wood',name:'The Fox',pages:[
+ {t:['The fox has a red hat.','The fox is cold. She puts on a red hat.'],on:'head',pick:['hat red','hat blue','hat yellow']},
+ {t:['She sees a bug.','She looks down. She sees a big green bug.'],on:'right',pick:['bug','fish','ball']},
+ {t:['The sun is up.','Now the sun is up. It is hot!'],on:'sky',pick:['sun','moon','rain']},
+ {t:['She sits by a log.','She wants to rest. She sits by a log.'],on:'left',pick:['log','rock','tree']}],
+ q:[[['What did the fox see?',1,'a bug','a fish','a dog'],['What was up?',2,'the sun','the moon','a kite']],
+    [['Why did she put on a hat?',0,'She was cold.','She was hot.','She was sad.'],['Where did she rest?',3,'by a log','in a bed','on a boat']]]},
+{who:'cat',at:'castle',name:'The Cat',pages:[
+ {t:['The cat has a crown.','The cat is a princess. She puts on a crown.'],on:'head',pick:['crown','hat red','hat blue']},
+ {t:['Her cup is pink.','She has milk. It is in a pink cup.'],on:'left',pick:['cup pink','cup blue','cup green']},
+ {t:['She sees a fish.','What can the cat see? It is a wet fish!'],on:'right',pick:['fish','bug','duck']},
+ {t:['The moon is up.','Now it is dark. The moon is up.'],on:'sky',pick:['moon','sun','rain']}],
+ q:[[['What did the cat see?',2,'a fish','a dog','a bug'],['What was up?',3,'the moon','the sun','a bug']],
+    [['What was in the cup?',1,'milk','mud','a fish'],['Is it day or night?',3,'It is night.','It is day.']]]},
+{who:'truck',at:'track',name:'The Big Truck',pages:[
+ {t:['The truck is blue.','This truck is big and fast. It is blue.'],on:'paint',pick:['truck blue','truck red','truck green']},
+ {t:['It is in the mud.','Zoom! Oh no! It is stuck in the mud.'],on:'front',pick:['mud','rock','log']},
+ {t:['A duck gets on top.','A duck wants to help. It hops on top.'],on:'head',pick:['duck','cup red','ball']},
+ {t:['The truck gets a star.','The truck gets out! It wins a big star.'],on:'right',pick:['star','cake','bone']}],
+ q:[[['What got on top?',2,'a duck','a cat','a bug'],['What did the truck get?',3,'a star','a hat','a cup']],
+    [['Why did the truck stop?',1,'It was stuck.','It was sad.','It was red.'],['Who came to help?',2,'a duck','a fox','a fish']]]},
+{who:'dog',at:'snow',name:'The Snow Dog',pages:[
+ {t:['The dog has a blue hat.','The dog plays in the snow. His hat is blue.'],on:'head',pick:['hat blue','hat red','hat green']},
+ {t:['He digs up a bone.','He digs and digs. He gets a bone!'],on:'left',pick:['bone','ball','cup red']},
+ {t:['He has a red sled.','He wants to go fast. He gets a red sled.'],on:'right',pick:['sled red','sled green','sled yellow']},
+ {t:['He sees a tree.','Stop, dog, stop! He sees a big tree.'],on:'far',pick:['tree','rock','log']}],
+ q:[[['What did the dog dig up?',1,'a bone','a ball','a bug'],['What did he see?',3,'a tree','a cat','a boat']],
+    [['How did he get the bone?',1,'He dug.','He swam.','He sang.'],['Why did he get a sled?',2,'to go fast','to eat','to nap']]]},
+{who:'zip',at:'city',name:'Super Zip',pages:[
+ {t:['Zip has a red cape.','Zip is a super cat. He has a red cape.'],on:'back',pick:['cape red','cape blue','cape green']},
+ {t:['Zip gets the ball.','A kid lost a ball. Zip runs and gets it.'],on:'left',pick:['ball','bone','cup green']},
+ {t:['He sees a kite.','A kite is up high. Zip jumps up to get it.'],on:'sky',pick:['kite','sun','star']},
+ {t:['Zip gets a cake.','Good job, Zip! You get a big cake.'],on:'right',pick:['cake','fish','log']}],
+ q:[[['What did Zip see?',2,'a kite','a boat','a bed'],['What did Zip get to eat?',3,'a cake','an egg','a fish']],
+    [['What did the kid lose?',1,'a ball','a hat','a dog'],['Where was the kite?',2,'up high','in the mud','in a box']]]},
+{who:'otter',at:'lake',name:'The Otter',pages:[
+ {t:['He is in a green boat.','He wants to go on the lake. He gets in a green boat.'],on:'front',pick:['boat green','boat red','boat blue']},
+ {t:['He sees a duck.','Quack, quack! He sees a duck.'],on:'right',pick:['duck','bug','fish']},
+ {t:['The rain is here.','Drip, drop, drip! Here is the rain.'],on:'sky',pick:['rain','sun','moon']},
+ {t:['He has a yellow hat.','He is wet. He puts on a yellow hat.'],on:'head',pick:['hat yellow','hat red','hat blue']}],
+ q:[[['What did he see?',1,'a duck','a dog','a fox'],['What did he sit in?',0,'a boat','a bus','a bed']],
+    [['What went quack?',1,'the duck','the boat','the rain'],['Why was he wet?',2,'The rain fell.','He had milk.','He was in bed.']]]}
+];
+/* ---------- Scene ---------- */
+const thing=n=>{const[a,c]=n.split(' ');return T[a](c)};
+const put=(n,x,y,s,pop)=>`<g transform="translate(${x-50*s} ${y-90*s}) scale(${s})"><g class="${pop?'pop':''}">${thing(n)}</g></g>`;
+function scene(s,n,o={}){ // n = how many page things are in the picture
+ const tr=s.who=='truck',at={head:[300,tr?166:142,tr?.95:1],left:[118,362,1.15],right:[486,362,1.15],sky:[494,132,1.15],far:[524,304,1.7],front:[300,tr?400:372,tr?3.5:2.6],back:[300,328,2.5]},L={back:'',mid:'',front:''};
+ let paint;
+ s.pages.slice(0,n).forEach((p,i)=>{const w=p.pick[0],a=at[p.on],pop=o.pop&&i==n-1;
+  if(p.on=='paint'){paint=C[w.split(' ')[1]];return}
+  const g=put(w,a[0],a[1],a[2],pop);
+  if(p.on=='front')L.front+=g;else if(p.on=='head')L.mid+=g;else L.back+=g});
+ const bits=o.party?Array.from({length:26},(_,i)=>`<rect class="bit" style="animation-delay:-${(i*.61)%2.6}s" x="${(i*83)%590}" y="0" width="13" height="13" rx="3" fill="${Object.values(C)[i%5]}"/>`).join(''):'';
+ return `<svg viewBox="0 0 600 400" preserveAspectRatio="xMidYMax ${o.fit||'meet'}" aria-hidden="true"><rect x="-600" y="-600" width="1800" height="1000" fill="${P[s.at][0]}"/>${P[s.at][1]}<ellipse cx="300" cy="334" rx="${tr?150:80}" ry="13" fill="#0002"/><g class="${o.party?'dance':''}">${L.back}<g transform="translate(300 332)">${hero(s,paint||o.cover)}</g>${L.mid}${L.front}</g>${P[s.at][2]||''}${bits}</svg>`;
+}
+/* ---------- Game ---------- */
+let lv=0,done={},st,pg,ac;
+try{const d=JSON.parse(localStorage.getItem('readpick')||'{}');lv=d.lv?1:0;done=d.done||{}}catch(e){}
+const save=()=>{try{localStorage.setItem('readpick',JSON.stringify({lv,done}))}catch(e){}};
+const mix=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+function tune(ns){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume();ns.forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.12;o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.18,t);g.gain.exponentialRampToValueAtTime(.001,t+.25);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+.26)})}catch(e){}}
+const $=q=>app.querySelector(q),on=(q,f)=>app.querySelectorAll(q).forEach(b=>b.onclick=()=>f(b));
+const words=t=>t.split(' ').map(w=>`<button type="button" class="w">${w}</button>`).join(' ');
+const tapWords=()=>on('.w',b=>{app.querySelectorAll('.hit').forEach(x=>x.classList.remove('hit'));b.classList.add('hit')});
+const total=6;
+const dots=n=>`<div class="dots" role="img" aria-label="Step ${n+1} of ${total}">${Array.from({length:total},(_,i)=>`<i class="${i<n?'on':i==n?'now':''}"></i>`).join('')}</div>`;
+
+function home(){
+ app.innerHTML=`<main class="home"><a class="games" href="../" aria-label="Back to all games"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4L7 12L15 20" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>Games</a><div class="top"><h1>Read and Pick</h1><div class="lv" role="group" aria-label="Reading level"><button data-l="0" aria-pressed="${lv==0}">1 Short</button><button data-l="1" aria-pressed="${lv==1}">2 Long</button></div></div><div class="books">${S.map((s,i)=>`<button class="book" data-s="${i}" ${done[s.who+lv]?'aria-label="'+s.name+', done"':''}>${scene(s,0,{cover:'#8a4fd3'})}<b>${s.name}</b>${done[s.who+lv]?`<svg class="won" viewBox="0 0 100 100">${T.star()}</svg>`:''}</button>`).join('')}</div></main>`;
+ on('[data-l]',b=>{lv=+b.dataset.l;save();home()});
+ on('[data-s]',b=>{st=S[b.dataset.s];pg=0;page()});
+}
+function frame(pic,body){
+ app.innerHTML=`<main class="play"><div class="scene" style="--sky:${P[st.at][0]}"><button class="back">Back</button>${pic}</div><section class="panel">${body}</section></main>`;
+ $('.back').onclick=home;scrollTo(0,0);
+}
+// A wrong pick fades, the cards rest, and the words to read again light up.
+function miss(b,box){
+ b.classList.add('no');b.disabled=true;tune([220,196]);
+ $('.msg').textContent='Not yet. Read it again.';
+ const s=$('.say.src')||$('.say');s.classList.remove('glow');void s.offsetWidth;s.classList.add('glow');
+ box.classList.add('wait');setTimeout(()=>box.classList.remove('wait'),1700);
+}
+function page(){
+ const p=st.pages[pg];
+ frame(scene(st,pg),`${dots(pg)}<p class="say">${words(p.t[lv])}</p><div id="act"><button class="go">I read it!</button></div><p class="msg" aria-live="polite"></p>`);
+ tapWords();
+ $('.go').onclick=()=>{
+  const act=$('#act');act.style.width='100%';act.style.display='grid';act.style.justifyItems='center';
+  act.innerHTML=`<div class="pics">${mix(p.pick).map(n=>`<button data-n="${n}" aria-label="${n.split(' ').reverse().join(' ')}"><svg viewBox="0 0 100 100">${thing(n)}</svg></button>`).join('')}</div>`;
+  $('.msg').textContent='Pick the one you read.';
+  on('[data-n]',b=>{
+   if(b.dataset.n!=p.pick[0])return miss(b,act);
+   tune([523,659,784]);pg++;
+   $('.scene>svg').outerHTML=scene(st,pg,{pop:1});
+   act.innerHTML=`<button class="go">Next</button>`;$('.msg').textContent='Yes! You read it.';
+   $('.go').onclick=()=>pg<st.pages.length?page():ask(0);
+  });
+ };
+}
+// The picture is cleared for the questions, so the answer has to come from the story.
+function ask(i){
+ const[q,src,...a]=st.q[lv][i];
+ frame(scene(st,0),`${dots(4+i)}<p class="say">${words(q)}</p><div id="src"></div><div class="words">${mix(a).map(w=>`<button data-a="${w}">${w}</button>`).join('')}</div><p class="msg" aria-live="polite"></p>`);
+ tapWords();
+ on('[data-a]',b=>{
+  const box=$('.words');
+  if(b.dataset.a!=a[0]){$('#src').innerHTML=`<p class="say src">${words(st.pages[src].t[lv])}</p>`;tapWords();return miss(b,box)}
+  tune([523,659,784]);
+  box.innerHTML=`<button class="go" style="background:var(--go);border:0;color:#fff">Next</button>`;$('.msg').textContent='Yes! '+a[0];
+  $('.go').onclick=()=>i?win():ask(1);
+ });
+}
+function win(){
+ done[st.who+lv]=1;save();tune([523,659,784,1047,784,1047]);
+ frame(scene(st,4,{party:1}),`<p class="say">You did it!</p><button class="go" id="more">Pick a new one</button><button class="back" style="position:static;border:4px solid var(--ink)" id="again">Read it again</button>`);
+ $('#more').onclick=home;$('#again').onclick=()=>{pg=0;page()};
+}
+home();
+}
+</script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('../sw.js',{scope:'../'}).catch(function(){});</script>
+</body>
+</html>
